@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e74998fb79a941a891a72bbcb4c2e41, type: 3}
+  m_Name: HardLevel
+  m_EditorClassIdentifier: LightInTheTunnel::LevelSettings
+  menuLabel: "The night  \xB7  hard"
+  sceneName: LevelHard
+  caption: Tonight.
+  layout: {fileID: 11400000, guid: 5de6adde0946246d8a1285b3434b7832, type: 2}
+  cameraConeAngle: 36.7
+  cameraSweepAngle: 85.9
+  cameraSweepSeconds: 8.976
+  cameraRange: 7
+  openingThought: "Tonight. Seven meters, and I am out.\nHe looks into the cell every two minutes, and I have to be there when he comes."
+  endThought: "The quiet of the tunnel turns into a cool wind.\nAbove me is a night sky, and stars."
+  nextScene: Ending
+  isLastLevel: 1
+  findTheMarks: 0
+  hasBreakingPoint: 0
+  canWriteOnSandbag: 1
+  hopeAtStart: 50
+  hopeCeiling: 60
+  hopeLostPerMinute: 3
+  hopeLostWhenCaught: 15
+  prayerSeconds: 6
+  praysInHidingPlaces: 0
+  secondsBetweenPrayers: 120
+  verseAtTheMarks:
+    text: 
+    source: 
+  bloodAtTheMarks: 1
+  digSecondsPerMeter: 6
+  startsWithLamp: 1
+  lampBatterySeconds: 80
+  secondsBetweenBombings: 70
+  secondsWithoutPower: 6
+  cameraTurn: 54
+  endsAtTheLastTask: 1
+  thingPlaces:
+  - letter: k
+    standAt: {x: 5.4, y: 3.7}
+    place: {x: 5.4, y: 2.8}
+    height: 0
+  foodAtStart: 30
+  foodLostPerMinute: 5
+  guardsFeelWithinMeters: 1.6
+  scenery: {fileID: 11400000, guid: 6b4d089d645ff4b791728b2b102b3091, type: 2}
+  guardPlan: {fileID: 11400000, guid: 7f17b44aa3672f950f0e1128c4187f72, type: 2}
+  laterDay: {fileID: 11400000, guid: 15015319632f3db9b9682ebe5a728cbc, type: 2}
