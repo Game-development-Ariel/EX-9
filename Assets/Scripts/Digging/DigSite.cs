@@ -59,6 +59,12 @@ public class DigSite : MonoBehaviour
     /// <summary>How many of them he dug since he was last in his cell.</summary>
     public int FreshMeters { get; private set; }
 
+    /// <summary>
+    /// How many times longer a meter takes now, for a reason from outside: when two play, whoever digs alone is slower.
+    /// 1 changes nothing.
+    /// </summary>
+    public float WorkTimes { get; set; } = 1f;
+
     /// <summary>True when the last block, the root, is behind him.</summary>
     public bool RootIsBroken => MetersDug == blocks.Length && blocks[blocks.Length - 1].IsRoot;
 
@@ -99,6 +105,12 @@ public class DigSite : MonoBehaviour
 
     /// <summary>Raised when a meter is done and its earth is gone. The flag is true for the root.</summary>
     public event Action<bool> MeterFinished;
+
+    /// <summary>Raised when the hero of this computer finished a meter himself. The other player is told.</summary>
+    public event Action DugByHand;
+
+    /// <summary>Raised when fresh meters of the hero of this computer fell back, with how many. The other player is told.</summary>
+    public event Action<int> FreshMetersLost;
 
     private void Start()
     {
@@ -157,11 +169,44 @@ public class DigSite : MonoBehaviour
         {
             CurrentBlock.Dig.enabled = false;
         }
+        int lost = FreshMeters;
         for (; FreshMeters > 0; FreshMeters--)
         {
             MetersDug--;
             blocks[MetersDug].Restore();
         }
+        if (lost > 0)
+        {
+            FreshMetersLost?.Invoke(lost);
+        }
+    }
+
+    /// <summary>
+    /// When two play, the tunnel is one. The other hostage dug or lost meters, and the earth here follows to this many meters.
+    /// The hope and the fresh meters are his, so they don't change here.
+    /// </summary>
+    public void FollowMeters(int meters)
+    {
+        meters = Mathf.Clamp(meters, 0, blocks.Length);
+        if (meters != MetersDug && CurrentBlock != null)
+        {
+            CurrentBlock.Dig.enabled = false;
+        }
+        while (MetersDug < meters)
+        {
+            EarthBlock done = blocks[MetersDug];
+            done.gameObject.SetActive(false);
+            MetersDug++;
+            MeterFinished?.Invoke(done.IsRoot);
+            meterDug.Raise();
+        }
+        while (MetersDug > meters)
+        {
+            MetersDug--;
+            blocks[MetersDug].Restore();
+        }
+        // A meter that is back in the earth is nobody's fresh meter.
+        FreshMeters = Mathf.Min(FreshMeters, MetersDug);
     }
 
     private void Update()
@@ -171,7 +216,7 @@ public class DigSite : MonoBehaviour
         {
             return;
         }
-        float seconds = secondsPerMeter * HopeStates.WorkTime(HopeStates.Of(hope.Current));
+        float seconds = secondsPerMeter * HopeStates.WorkTime(HopeStates.Of(hope.Current)) * WorkTimes;
         bool isSlow = !lamp.IsLit && !block.IsRoot;
         block.Dig.HoldSeconds = block.IsRoot ? secondsForRoot : isSlow ? seconds * timesLongerInTheDark : seconds;
         block.Dig.Prompt = isSlow ? promptInTheDark : promptsWithLight[MetersDug];
@@ -216,5 +261,6 @@ public class DigSite : MonoBehaviour
         MakeNoise();
         MeterFinished?.Invoke(done.IsRoot);
         meterDug.Raise();
+        DugByHand?.Invoke();
     }
 }

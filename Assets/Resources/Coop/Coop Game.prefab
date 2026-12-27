@@ -45,6 +45,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LightInTheTunnel::CoopGame
   hostagePrefab: {fileID: 1129783713447324912, guid: c936648abc58143418cd7a628770103c, type: 3}
+  sharedDayPrefab: {fileID: 8523695595756799408, guid: 87eb3a46f2a4c474cae345e2c58beb0b, type: 3}
   playersInRoom: 2
   messageSeconds: 6
   wordsWhenLooking: Looking for the other hostage...

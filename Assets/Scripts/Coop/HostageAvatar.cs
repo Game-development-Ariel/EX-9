@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// One hostage as the two players see him. The player who owns him plays with the hero of his own scene as always,
@@ -14,6 +15,21 @@ public class HostageAvatar : NetworkBehaviour
     [Tooltip("The light of his lamp, as the other player sees it")]
     [SerializeField] private Light lampLight;
 
+    [Header("A knock on the wall, to warn the other hostage")]
+    [SerializeField] private InputAction knockAction = new InputAction(type: InputActionType.Button);
+
+    [Tooltip("The sound of the knock. It comes from where he stands")]
+    [SerializeField] private AudioSource knockSound;
+
+    [Tooltip("How far a knock is heard, in meters")]
+    [SerializeField] private float knockRange = 14f;
+
+    [Tooltip("Seconds between one knock and the next")]
+    [SerializeField] private float secondsBetweenKnocks = 1f;
+
+    [SerializeField] private string thoughtWhenHeard = "A knock on the wall. He is warning me.";
+    [SerializeField] private float thoughtSeconds = 4f;
+
     /// <summary>True while the lamp in his hand is lit.</summary>
     [Networked] public NetworkBool LampIsLit { get; set; }
 
@@ -27,6 +43,8 @@ public class HostageAvatar : NetworkBehaviour
     private Transform hero;
     private Lamp lamp;
     private HomeCell cell;
+    private ThoughtLine thoughts;
+    private float nextKnockTime;
 
     /// <summary>The hostage of the other player, or null while this player is alone.</summary>
     public static HostageAvatar Other { get; private set; }
@@ -35,8 +53,29 @@ public class HostageAvatar : NetworkBehaviour
     public static HostageAvatar Mine { get; private set; }
 
     // Fusion calls this when the object appears, on both computers.
+    private void Awake()
+    {
+        if (knockAction.bindings.Count == 0)
+        {
+            knockAction.AddBinding(DefaultKeys.Knock);
+            knockAction.AddBinding(DefaultKeys.PadKnock);
+        }
+    }
+
+    private void OnEnable()
+    {
+        knockAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        knockAction.Disable();
+    }
+
     public override void Spawned()
     {
+        thoughts = FindAnyObjectByType<ThoughtLine>();
+        knockSound.maxDistance = knockRange;
         if (HasStateAuthority)
         {
             Mine = this;
@@ -77,5 +116,22 @@ public class HostageAvatar : NetworkBehaviour
     public override void Render()
     {
         lampLight.enabled = LampIsLit && !HasStateAuthority;
+        if (HasStateAuthority && Time.timeScale > 0f && Time.time >= nextKnockTime && knockAction.WasPressedThisFrame())
+        {
+            nextKnockTime = Time.time + secondsBetweenKnocks;
+            KnockRpc();
+        }
+    }
+
+    // Sent by the hostage who knocks, to both computers: each plays the sound where he stands.
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void KnockRpc()
+    {
+        knockSound.Play();
+        bool isTheOther = !HasStateAuthority && Mine != null;
+        if (isTheOther && thoughts != null && CoopRules.HearsKnock(transform.position, Mine.transform.position, knockRange))
+        {
+            thoughts.Show(thoughtWhenHeard, thoughtSeconds);
+        }
     }
 }

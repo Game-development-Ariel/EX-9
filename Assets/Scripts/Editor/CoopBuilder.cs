@@ -12,6 +12,11 @@ public static class CoopBuilder
     private const string PrefabsFolder = "Assets/Prefabs/Coop";
     private const string ResourcesFolder = "Assets/Resources/Coop";
     private const string HostagePath = PrefabsFolder + "/Hostage.prefab";
+    private const string SharedDayPath = PrefabsFolder + "/Shared Day.prefab";
+    // A level sound: they are in the folder Level of the sounds.
+    private const string KnockSound = "Level/DigKnock1";
+    // Fully 3D: the knock comes from where the other hostage stands.
+    private const float SoundIn3D = 1f;
     // CoopStarter loads it by this name.
     private const string GamePath = ResourcesFolder + "/Coop Game.prefab";
 
@@ -58,7 +63,8 @@ public static class CoopBuilder
         System.IO.Directory.CreateDirectory(ResourcesFolder);
         AssetDatabase.Refresh();
         GameObject hostage = BuildHostage();
-        BuildGame(hostage.GetComponent<NetworkObject>());
+        GameObject sharedDay = BuildSharedDay();
+        BuildGame(hostage.GetComponent<NetworkObject>(), sharedDay.GetComponent<NetworkObject>());
         AssetDatabase.SaveAssets();
         Debug.Log("The game for two is done and saved");
     }
@@ -67,7 +73,8 @@ public static class CoopBuilder
     {
         var hostage = new GameObject("Hostage");
         // Fusion's parts: the object itself, and the part that sends its place and its turn.
-        hostage.AddComponent<NetworkObject>();
+        // When the player who owns him leaves the room, his hostage goes with him.
+        hostage.AddComponent<NetworkObject>().Flags |= NetworkObjectFlags.DestroyWhenStateAuthorityLeaves;
         hostage.AddComponent<NetworkTransform>();
         Transform body = BuildBody(hostage);
 
@@ -82,6 +89,13 @@ public static class CoopBuilder
         HostageAvatar avatar = hostage.AddComponent<HostageAvatar>();
         SetupTools.SetField(avatar, "body", body.gameObject);
         SetupTools.SetField(avatar, "lampLight", lamp);
+
+        AudioSource knock = hostage.AddComponent<AudioSource>();
+        knock.clip = GameAssets.Sound(KnockSound);
+        knock.playOnAwake = false;
+        knock.spatialBlend = SoundIn3D;
+        knock.rolloffMode = AudioRolloffMode.Linear;
+        SetupTools.SetField(avatar, "knockSound", knock);
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(hostage, HostagePath);
         Object.DestroyImmediate(hostage);
@@ -135,10 +149,27 @@ public static class CoopBuilder
         return pivot;
     }
 
-    private static void BuildGame(NetworkObject hostage)
+    /// <summary>What the two players share. One object for the whole room, with a part for every shared thing.</summary>
+    private static GameObject BuildSharedDay()
+    {
+        var day = new GameObject("Shared Day");
+        // It belongs to the first player in the room. When he leaves, it passes to the one who stays.
+        day.AddComponent<NetworkObject>().Flags |= NetworkObjectFlags.MasterClientObject;
+        SetupTools.SetField(day.AddComponent<SharedGuards>(), "playerCaught", GameAssets.PlayerCaught);
+        day.AddComponent<SharedHope>();
+        day.AddComponent<SharedTunnel>();
+        day.AddComponent<SharedCellCheck>();
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(day, SharedDayPath);
+        Object.DestroyImmediate(day);
+        return prefab;
+    }
+
+    private static void BuildGame(NetworkObject hostage, NetworkObject sharedDay)
     {
         var game = new GameObject("Coop Game");
-        SetupTools.SetField(game.AddComponent<CoopGame>(), "hostagePrefab", hostage);
+        CoopGame coop = game.AddComponent<CoopGame>();
+        SetupTools.SetField(coop, "hostagePrefab", hostage);
+        SetupTools.SetField(coop, "sharedDayPrefab", sharedDay);
         PrefabUtility.SaveAsPrefabAsset(game, GamePath);
         Object.DestroyImmediate(game);
     }

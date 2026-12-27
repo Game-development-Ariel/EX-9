@@ -11,6 +11,9 @@ public class CoopGame : MonoBehaviour
     [Tooltip("The hostage every player makes for himself. The other player sees it")]
     [SerializeField] private NetworkObject hostagePrefab;
 
+    [Tooltip("What the two share: the guards, the hope, the tunnel and the checks of the cell. The first player in the room makes it")]
+    [SerializeField] private NetworkObject sharedDayPrefab;
+
     [Tooltip("Two hostages in a room")]
     [SerializeField] private int playersInRoom = 2;
 
@@ -45,7 +48,7 @@ public class CoopGame : MonoBehaviour
         // With no room name Fusion puts the player in any room that still has a place, or opens a new one.
         StartGameResult result = await runner.StartGame(new StartGameArgs
         {
-            GameMode = GameMode.Shared,
+            GameMode = CoopChoice.IsOffline ? GameMode.Single : GameMode.Shared,
             PlayerCount = playersInRoom,
         });
         IsLooking = false;
@@ -62,6 +65,12 @@ public class CoopGame : MonoBehaviour
         }
         Transform hero = FindAnyObjectByType<FirstPersonMovement>().transform;
         runner.Spawn(hostagePrefab, hero.position, hero.rotation, runner.LocalPlayer);
+        // The first player in the room is its "master client". He makes what the two share, once.
+        // When he leaves, Fusion gives it to the player who stays.
+        if (runner.IsSharedModeMasterClient || CoopChoice.IsOffline)
+        {
+            runner.Spawn(sharedDayPrefab);
+        }
     }
 
     private void Update()

@@ -10,8 +10,8 @@ using UnityEngine;
 public static class ProjectBuilder
 {
     // Outside the project folder (next to it), so the build never gets into git.
-    private const string WebGLFolder = "../ex8-new-webgl-build";
-    private const string TestWebGLFolder = "../ex8-new-webgl-build-test";
+    private const string WebGLFolder = "../ex9-webgl-build";
+    private const string TestWebGLFolder = "../ex9-webgl-build-test";
 
     // The most pixels the game draws in the place of one, in every direction.
     private const float MostPixels = 1.5f;
@@ -32,14 +32,14 @@ public static class ProjectBuilder
         SceneBuilder.Build();
     }
 
-    /// <summary>Builds the game into ../ex8-new-webgl-build, ready to zip and upload to itch.io.</summary>
+    /// <summary>Builds the game into ../ex9-webgl-build, ready to zip and upload to itch.io.</summary>
     [MenuItem("Tools/Tunnel/Build WebGL")]
     public static void BuildWebGL()
     {
         BuildWebGL(WebGLFolder);
     }
 
-    /// <summary>Builds the game with the test menu (the T key) into ../ex8-new-webgl-build-test. For us only: never upload it.</summary>
+    /// <summary>Builds the game with the test menu (the T key) into ../ex9-webgl-build-test. For us only: never upload it.</summary>
     [MenuItem("Tools/Tunnel/Build Test WebGL")]
     public static void BuildTestWebGL()
     {

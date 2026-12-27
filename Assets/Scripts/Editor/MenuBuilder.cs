@@ -39,6 +39,7 @@ public static class MenuBuilder
         "R          eat or drink what you carry. In your cell: what is in the box\n" +
         "J          your journal: what to do, and why\n" +
         "F          your lamp, on and off (from day 140)\n" +
+        "K          with a friend: knock on the wall, to warn him\n" +
         "ENTER      skip the opening, and go on after a day\n" +
         "ESC        pause\n\n" +
         "Do the tasks in your journal, and keep food in the box in your cell.\n" +

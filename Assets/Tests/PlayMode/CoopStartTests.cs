@@ -9,11 +9,91 @@ using UnityEngine.TestTools;
 /// </summary>
 public class CoopStartTests : DayTests
 {
+    private const float HalfSecond = 0.5f;
+    // The hostage follows the hero a moment later, so they are never at exactly the same place. In meters.
+    private const float CloseEnough = 0.5f;
+    private const int TwoMeters = 2;
+
     [TearDown]
     public void PlayAloneAgain()
     {
         CoopChoice.IsOn = false;
+        CoopChoice.IsOffline = false;
         LogAssert.ignoreFailingMessages = false;
+    }
+
+    /// <summary>Opens the last night for two in a room that only this computer knows, and waits until the hostage is in it.</summary>
+    private IEnumerator WakeUpInARoomOfMyOwn()
+    {
+        CoopChoice.IsOn = true;
+        CoopChoice.IsOffline = true;
+        yield return WakeUpIn(GameFiles.Hard);
+        float limit = Time.time + WakeUpLimitSeconds;
+        yield return new WaitUntil(() => (HostageAvatar.Mine != null && Team.Other != null) || Time.time > limit);
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator InARoomThePlayerGetsHisHostageAndTheSharedDay()
+    {
+        yield return WakeUpInARoomOfMyOwn();
+
+        Assert.IsNotNull(HostageAvatar.Mine, "The player's own hostage was made.");
+        Assert.IsNull(HostageAvatar.Other, "Nobody else is in the room.");
+        Assert.IsNotNull(Team.Other, "The guards know about the game for two.");
+        Assert.IsFalse(Team.Other.GuardsThinkElsewhere, "The first player in the room is where the guards think.");
+        Assert.IsTrue(Team.Guards[0].enabled);
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator TheHostageFollowsTheHero()
+    {
+        yield return WakeUpInARoomOfMyOwn();
+        Transform hero = Object.FindAnyObjectByType<FirstPersonMovement>().transform;
+        yield return new WaitForSeconds(HalfSecond);
+
+        Assert.Less(Vector3.Distance(hero.position, HostageAvatar.Mine.transform.position), CloseEnough);
+        Assert.IsTrue(HostageAvatar.Mine.IsInCell, "He wakes up in his cell.");
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator WhoeverDigsAloneDigsSlower()
+    {
+        yield return WakeUpInARoomOfMyOwn();
+        yield return new WaitForSeconds(HalfSecond);
+
+        Assert.Greater(Object.FindAnyObjectByType<DigSite>().WorkTimes, 1f);
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator TheEarthFollowsTheMetersOfTheOtherHostage()
+    {
+        yield return WakeUpInARoomOfMyOwn();
+        DigSite site = Object.FindAnyObjectByType<DigSite>();
+        site.Open();
+
+        site.FollowMeters(TwoMeters);
+        Assert.AreEqual(TwoMeters, site.MetersDug);
+        Assert.AreEqual(0, site.FreshMeters, "The meters of the other hostage are not this one's fresh meters.");
+
+        site.FollowMeters(1);
+        Assert.AreEqual(1, site.MetersDug);
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator TheLastNightForTwoCanBePlayedToItsEndByOne()
+    {
+        yield return WakeUpInARoomOfMyOwn();
+        BlindEveryone();
+        Object.FindAnyObjectByType<CellRounds>().enabled = false;
+        // The bot digs without its lamp, which is slow already, and the test is about the end of the night and not about the speed.
+        Object.FindAnyObjectByType<SharedTunnel>().TimesLongerAlone = 1f;
+
+        yield return PlayToTheEnd();
     }
 
     [UnityTest]

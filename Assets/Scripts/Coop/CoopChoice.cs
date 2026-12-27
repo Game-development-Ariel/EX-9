@@ -6,4 +6,10 @@ public static class CoopChoice
 {
     /// <summary>True when the player asked to play with a friend.</summary>
     public static bool IsOn { get; set; }
+
+    /// <summary>
+    /// True when the game for two runs without the internet and without a second player: this player is alone in a room
+    /// that only his computer knows. The automatic tests use it.
+    /// </summary>
+    public static bool IsOffline { get; set; }
 }

@@ -26,6 +26,19 @@ public class ThinkingEyes : GuardVision
     // How far he sees now, in meters. 0 while he sleeps.
     private float range;
 
+    /// <summary>How far he sees now, in meters. 0 while he sleeps.</summary>
+    public float Range => range;
+
+    /// <summary>
+    /// When two play, the guard thinks on the other computer and here he is only shown. His eyes still look for the hero
+    /// of this computer, with the range that was sent from there.
+    /// </summary>
+    public void LookFromFar(GuardPlan shownPlan, float shownRange)
+    {
+        plan = shownPlan;
+        range = shownRange;
+    }
+
     /// <summary>True while the hero is in a hiding place.</summary>
     public bool HeroIsInHidingPlace => HidingPlaces.Hides(Target.position);
 

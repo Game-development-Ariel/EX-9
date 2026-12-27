@@ -78,6 +78,14 @@ public class Hope : MonoBehaviour
         Change(value - Current, reason);
     }
 
+    /// <summary>
+    /// When two play they share one hope. This sets it to the number of the other computer, without a reason on the screen.
+    /// </summary>
+    public void Follow(int value)
+    {
+        Set(value);
+    }
+
     /// <summary>From now on the hope never goes below this number. If it is below it now, it is lifted to it.</summary>
     public void RaiseFloor(int newFloor)
     {

@@ -1,0 +1,200 @@
+using Fusion;
+using UnityEngine;
+
+/// <summary>
+/// The guards, for two players. They think on one computer only: the one that owns this object (the first player in the room).
+/// That computer sends where every guard stands and where he looks, and the other computer only shows them.
+/// The eyes of a shown guard still look for the hostage of their own computer. When they are sure, the thinking computer
+/// is told, and the guard there runs after that hostage. When he has him, the hostage is told that he was caught.
+/// </summary>
+public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityChanged
+{
+    // The arrays below have room for this many guards.
+    private const int MostGuards = 8;
+
+    [Tooltip("Raised on the computer of the hostage who was caught, as in the game for one")]
+    [SerializeField] private GameEvent playerCaught;
+
+    [Tooltip("The part of the way to his sent place that a shown guard moves in a second")]
+    [SerializeField] private float followRate = 12f;
+
+    [Tooltip("A shown guard who is farther than this from his sent place, in meters, jumps to it")]
+    [SerializeField] private float jumpDistance = 3f;
+
+    [Tooltip("Seconds between two reports that the same hostage was seen")]
+    [SerializeField] private float secondsBetweenReports = 2f;
+
+    // What the thinking computer sends about every guard, by his number in the team.
+    [Networked, Capacity(MostGuards)] private NetworkArray<Vector3> Places => default;
+    [Networked, Capacity(MostGuards)] private NetworkArray<float> Facings => default;
+    [Networked, Capacity(MostGuards)] private NetworkArray<float> HeadTurns => default;
+    [Networked, Capacity(MostGuards)] private NetworkArray<float> SightRanges => default;
+    [Networked, Capacity(MostGuards)] private NetworkArray<NetworkBool> LightsAreOn => default;
+
+    private GuardTeam team;
+    private LastCatch lastCatch;
+    // Everything that makes the guards think. It is off on the computer that only shows them.
+    private MonoBehaviour[] thinkers = new MonoBehaviour[0];
+    private float nextReportTime;
+    private bool hadOther;
+
+    // ---------------------------------------------------------------- what the guards ask about the second hostage
+
+    public bool GuardsThinkElsewhere => !HasStateAuthority;
+    public bool IsThere => HostageAvatar.Other != null;
+    public Vector3 Place => HostageAvatar.Other.transform.position;
+    public bool IsInCell => HostageAvatar.Other.IsInCell;
+    public bool IsBehindTheWall => HostageAvatar.Other.IsBehindTheWall;
+
+    public void TellHeWasCaught(string reason)
+    {
+        YouWereCaughtRpc(reason);
+    }
+
+    public void TellCameraSawMe()
+    {
+        CameraSawRpc();
+    }
+
+    // ---------------------------------------------------------------- who thinks
+
+    public override void Spawned()
+    {
+        team = FindAnyObjectByType<GuardTeam>();
+        lastCatch = FindAnyObjectByType<LastCatch>();
+        team.Other = this;
+        thinkers = FindThinkers();
+        SetThinking(HasStateAuthority);
+    }
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        if (team != null)
+        {
+            team.Other = null;
+        }
+    }
+
+    // Fusion calls this when the object gets a new owner: the first player left, and now the guards think here.
+    public void StateAuthorityChanged()
+    {
+        SetThinking(HasStateAuthority);
+        if (HasStateAuthority)
+        {
+            foreach (GuardBrain guard in team.Guards)
+            {
+                // What he was busy with was on the other computer. He starts his day again from where he stands.
+                guard.BackToRoutine();
+            }
+        }
+    }
+
+    private MonoBehaviour[] FindThinkers()
+    {
+        var found = new System.Collections.Generic.List<MonoBehaviour>();
+        foreach (GuardBrain guard in team.Guards)
+        {
+            found.Add(guard);
+            found.Add(guard.GetComponent<GuardPoses>());
+        }
+        found.AddRange(FindObjectsByType<CellRounds>(FindObjectsSortMode.None));
+        found.AddRange(FindObjectsByType<NoiseAlarm>(FindObjectsSortMode.None));
+        found.AddRange(FindObjectsByType<WallWatch>(FindObjectsSortMode.None));
+        found.AddRange(FindObjectsByType<TunnelWatch>(FindObjectsSortMode.None));
+        found.AddRange(FindObjectsByType<GuardHearing>(FindObjectsSortMode.None));
+        found.AddRange(FindObjectsByType<MissingThings>(FindObjectsSortMode.None));
+        found.AddRange(FindObjectsByType<PowerRepair>(FindObjectsSortMode.None));
+        // What the level itself turned off stays off, whoever thinks.
+        found.RemoveAll(thinker => thinker == null || !thinker.enabled);
+        return found.ToArray();
+    }
+
+    private void SetThinking(bool thinksHere)
+    {
+        foreach (MonoBehaviour thinker in thinkers)
+        {
+            thinker.enabled = thinksHere;
+        }
+    }
+
+    // ---------------------------------------------------------------- sending and showing
+
+    // Fusion calls this many times a second, only on the computer where the guards think.
+    public override void FixedUpdateNetwork()
+    {
+        for (int i = 0; i < team.Guards.Count && i < MostGuards; i++)
+        {
+            GuardBrain guard = team.Guards[i];
+            Places.Set(i, guard.transform.position);
+            Facings.Set(i, guard.transform.eulerAngles.y);
+            HeadTurns.Set(i, guard.Motor.HeadTurn);
+            SightRanges.Set(i, guard.Eyes.Range);
+            LightsAreOn.Set(i, guard.Eyes.Flashlight.enabled);
+        }
+        if (hadOther && !IsThere)
+        {
+            team.ForgetTheOther();
+        }
+        hadOther = IsThere;
+    }
+
+    // Fusion calls this every frame, on both computers.
+    public override void Render()
+    {
+        if (HasStateAuthority)
+        {
+            return;
+        }
+        for (int i = 0; i < team.Guards.Count && i < MostGuards; i++)
+        {
+            Show(team.Guards[i], i);
+        }
+    }
+
+    private void Show(GuardBrain guard, int number)
+    {
+        Transform body = guard.transform;
+        Vector3 place = Places[number];
+        float part = Mathf.Min(1f, followRate * Time.deltaTime);
+        bool isFar = Vector3.Distance(body.position, place) > jumpDistance;
+        body.position = isFar ? place : Vector3.Lerp(body.position, place, part);
+        float facing = isFar ? Facings[number] : Mathf.LerpAngle(body.eulerAngles.y, Facings[number], part);
+        body.rotation = Quaternion.Euler(0f, facing, 0f);
+        guard.Motor.ShowHeadTurn(HeadTurns[number]);
+        guard.Eyes.Flashlight.enabled = LightsAreOn[number];
+
+        // His eyes look for the hostage of this computer, as far as he sees on the computer where he thinks.
+        guard.Eyes.LookFromFar(guard.Plan, SightRanges[number]);
+        if (guard.Eyes.Exposure >= 1f && Time.time >= nextReportTime)
+        {
+            nextReportTime = Time.time + secondsBetweenReports;
+            SeenByGuardRpc(number);
+        }
+    }
+
+    // ---------------------------------------------------------------- messages between the two computers
+
+    // Sent by the computer that shows the guards. Only the computer where they think gets it.
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void SeenByGuardRpc(int guardNumber)
+    {
+        team.OtherWasSeen(team.Guards[guardNumber]);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void CameraSawRpc()
+    {
+        team.CameraSawOther();
+    }
+
+    // Sent by the computer where the guards think, to the other one: a guard has its hostage.
+    [Rpc(RpcSources.StateAuthority, RpcTargets.Proxies)]
+    private void YouWereCaughtRpc(string reason)
+    {
+        if (lastCatch != null)
+        {
+            lastCatch.Remember(reason);
+        }
+        playerCaught.Raise();
+    }
+}

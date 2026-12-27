@@ -15,7 +15,7 @@ public class ChaseState : GuardState
     public ChaseState(GuardBrain guard, bool knowsWhereHeIs) : base(guard)
     {
         this.knowsWhereHeIs = knowsWhereHeIs;
-        lastSeenPlace = guard.Team.HeroPlace;
+        lastSeenPlace = guard.Team.QuarryPlace(guard);
     }
 
     public override void Tick(float seconds)
@@ -25,7 +25,7 @@ public class ChaseState : GuardState
         if (knowsWhereHeIs || (canBeFound && Guard.Eyes.SeesHero))
         {
             secondsLost = 0f;
-            lastSeenPlace = Guard.Team.HeroPlace;
+            lastSeenPlace = Guard.Team.QuarryPlace(Guard);
         }
         else
         {
@@ -44,7 +44,7 @@ public class ChaseState : GuardState
         {
             secondsToThink = plan.secondsBetweenThoughts;
             // The only way to someone behind the wall is through the hole in it.
-            Vector3 goal = knowsWhereHeIs && Guard.Team.HeroIsBehindTheWall ? Guard.Team.PlaceOfTheHole : lastSeenPlace;
+            Vector3 goal = knowsWhereHeIs && Guard.Team.QuarryIsBehindTheWall(Guard) ? Guard.Team.PlaceOfTheHole : lastSeenPlace;
             Guard.GoTo(Guard.Map.Nearest(Guard.Map.TileAt(goal)), 0f);
         }
         bool isAtTheEnd = Guard.Motor.Walk(plan.runSpeed, seconds);
@@ -58,9 +58,14 @@ public class ChaseState : GuardState
     /// <summary>True unless he is behind the wall, or was already in a hiding place when the guard came around the corner.</summary>
     private bool CanBeFound()
     {
-        if (Guard.Team.HeroIsBehindTheWall)
+        if (Guard.Team.QuarryIsBehindTheWall(Guard))
         {
             return false;
+        }
+        if (Guard.Team.ChasesTheOther(Guard))
+        {
+            // The hiding places belong to the hero of this computer. The second hostage is found wherever he stands.
+            return true;
         }
         return !Guard.Eyes.HeroIsInHidingPlace || secondsLost < Guard.Plan.sawHimHideSeconds;
     }

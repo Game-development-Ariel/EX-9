@@ -61,6 +61,9 @@ public class GuardVision : MonoBehaviour
 
     private float secondsLeftBlind;
 
+    /// <summary>His flashlight. What it lights is what he sees.</summary>
+    public Light Flashlight => flashlight;
+
     protected Transform Target => target;
     protected LayerMask Walls => walls;
     protected float FeelsWithin => feelsWithinMeters;
