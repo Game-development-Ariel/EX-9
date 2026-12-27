@@ -24,6 +24,7 @@ public class SharedHope : NetworkBehaviour
     [Networked] private int HopeNow { get; set; }
 
     private Hope hope;
+    private LastPrayer lastPrayer;
     // True while a change that came from the other player is being made, so it is not sent back to him.
     private bool isFollowing;
     private float quietUntil;
@@ -33,6 +34,11 @@ public class SharedHope : NetworkBehaviour
     {
         hope = FindAnyObjectByType<Hope>();
         hope.ChangedBecause += TellTheOther;
+        lastPrayer = FindAnyObjectByType<LastPrayer>();
+        if (lastPrayer != null)
+        {
+            lastPrayer.VerseSaid += TellVerseSaid;
+        }
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
@@ -40,6 +46,11 @@ public class SharedHope : NetworkBehaviour
         if (hope != null)
         {
             hope.ChangedBecause -= TellTheOther;
+        }
+        if (lastPrayer != null)
+        {
+            lastPrayer.VerseSaid -= TellVerseSaid;
+            lastPrayer.IsSaidElsewhere = false;
         }
     }
 
@@ -51,6 +62,11 @@ public class SharedHope : NetworkBehaviour
 
     public override void Render()
     {
+        if (lastPrayer != null)
+        {
+            // One hope runs out once: the computer that owns it says the last prayer for both.
+            lastPrayer.IsSaidElsewhere = !HasStateAuthority;
+        }
         if (!HasStateAuthority && Time.time >= quietUntil && hope.Current != HopeNow)
         {
             isFollowing = true;
@@ -83,6 +99,21 @@ public class SharedHope : NetworkBehaviour
         }
         quietUntil = Time.time + quietSeconds;
         HopeChangedRpc(Runner.LocalPlayer, change, reason);
+    }
+
+    private void TellVerseSaid()
+    {
+        VerseSaidRpc();
+    }
+
+    // Sent by the computer that owns the hope, after the hope of the verse.
+    [Rpc(RpcSources.StateAuthority, RpcTargets.Proxies)]
+    private void VerseSaidRpc()
+    {
+        if (lastPrayer != null)
+        {
+            lastPrayer.FollowVerse();
+        }
     }
 
     // Sent to everyone. The player who sent it already has the change, so he skips it.

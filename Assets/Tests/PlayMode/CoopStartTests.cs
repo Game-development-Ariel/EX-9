@@ -1,4 +1,5 @@
 using System.Collections;
+using Fusion;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -81,6 +82,43 @@ public class CoopStartTests : DayTests
 
         site.FollowMeters(1);
         Assert.AreEqual(1, site.MetersDug);
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator TheLastPrayerIsSaidOnceForTwo()
+    {
+        yield return WakeUpIn(GameFiles.Hard);
+        Hope hope = Object.FindAnyObjectByType<Hope>();
+        LastPrayer prayer = Object.FindAnyObjectByType<LastPrayer>();
+        VerseSight verses = Object.FindAnyObjectByType<VerseSight>();
+        prayer.IsSaidElsewhere = true;
+
+        hope.Lose(hope.Current);
+        yield return null;
+        yield return null;
+        Assert.AreEqual(0, hope.Current, "The hope of the verse comes from the other computer, and not from both.");
+        Assert.IsFalse(verses.IsShowing);
+
+        prayer.FollowVerse();
+        Assert.IsTrue(verses.IsShowing, "The verse is shown to both.");
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator WhenTheRoomIsLostThePlayerGoesOnAlone()
+    {
+        yield return WakeUpInARoomOfMyOwn();
+        CoopGame game = Object.FindAnyObjectByType<CoopGame>();
+        yield return Object.FindAnyObjectByType<NetworkRunner>().Shutdown();
+        float limit = Time.time + WakeUpLimitSeconds;
+        yield return new WaitUntil(() => (!game.IsConnected && Team.Other == null) || Time.time > limit);
+        yield return null;
+
+        Assert.IsNull(Team.Other, "The guards know that nobody else plays.");
+        Assert.AreEqual(0, game.PlayersNow);
+        Assert.IsTrue(Team.Guards[0].enabled);
+        Assert.AreEqual(1f, Object.FindAnyObjectByType<DigSite>().WorkTimes, "Alone he digs as in the game for one.");
     }
 
     [UnityTest]

@@ -72,7 +72,7 @@ public class NextSceneKey : MonoBehaviour
 
     private void Update()
     {
-        if (keyWorks && Time.timeScale > 0f && nextAction.WasPressedThisFrame())
+        if (keyWorks && !GameTime.IsStopped && nextAction.WasPressedThisFrame())
         {
             GoOn();
         }

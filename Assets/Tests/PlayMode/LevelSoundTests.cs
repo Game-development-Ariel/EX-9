@@ -38,7 +38,10 @@ public class LevelSoundTests
         yield return new WaitUntil(() => hero.enabled || Time.time > limit);
         tunnel = GameObject.Find("tunnel").GetComponent<AudioSource>();
         muffledTunnel = GameObject.Find("tunnel Muffled").GetComponent<AudioSource>();
+        // The clock is fast, so minutes of the day would pass while the sound settles, and the hope would run out.
+        GameTime.Stop(this);
         yield return new WaitForSecondsRealtime(SecondsToSettle);
+        GameTime.Go(this);
     }
 
     [UnityTearDown]

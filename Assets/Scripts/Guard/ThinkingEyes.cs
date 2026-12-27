@@ -40,7 +40,13 @@ public class ThinkingEyes : GuardVision
     }
 
     /// <summary>True while the hero is in a hiding place.</summary>
-    public bool HeroIsInHidingPlace => HidingPlaces.Hides(Target.position);
+    public bool HeroIsInHidingPlace => IsHidingPlace(Target.position);
+
+    /// <summary>True when whoever stands in this place is hidden.</summary>
+    public bool IsHidingPlace(Vector3 place)
+    {
+        return HidingPlaces.Hides(place);
+    }
 
     // A hiding place helps, unless the guard stands close and his light points right into it.
     protected override bool IsHidden => HeroIsInHidingPlace && FlatWay(Target.position).magnitude >= plan.seesIntoHidingWithin;

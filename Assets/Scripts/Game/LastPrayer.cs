@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -23,6 +24,22 @@ public class LastPrayer : MonoBehaviour
     private bool dayIsLost;
     private bool hopeRanOut;
 
+    /// <summary>
+    /// When two play they share one hope, so only one computer says the verse. True on the other one: it waits to be told.
+    /// </summary>
+    public bool IsSaidElsewhere { get; set; }
+
+    /// <summary>Raised when the verse was said here, after the hope came back. The other player is told.</summary>
+    public event Action VerseSaid;
+
+    /// <summary>The verse was said on the other computer. It is shown here too, and the hope comes from there.</summary>
+    public void FollowVerse()
+    {
+        verseWasSaid = true;
+        hopeRanOut = false;
+        verses.ShowLastPrayer();
+    }
+
     private void OnEnable()
     {
         hope.Changed += Check;
@@ -44,7 +61,7 @@ public class LastPrayer : MonoBehaviour
 
     private void Update()
     {
-        if (!hopeRanOut || dayIsLost)
+        if (!hopeRanOut || dayIsLost || IsSaidElsewhere)
         {
             return;
         }
@@ -58,6 +75,7 @@ public class LastPrayer : MonoBehaviour
             verseWasSaid = true;
             verses.ShowLastPrayer();
             hope.SetTo(hopeAfterVerse, reason);
+            VerseSaid?.Invoke();
         }
         else
         {

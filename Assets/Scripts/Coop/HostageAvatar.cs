@@ -116,7 +116,7 @@ public class HostageAvatar : NetworkBehaviour
     public override void Render()
     {
         lampLight.enabled = LampIsLit && !HasStateAuthority;
-        if (HasStateAuthority && Time.timeScale > 0f && Time.time >= nextKnockTime && knockAction.WasPressedThisFrame())
+        if (HasStateAuthority && !GameTime.IsStopped && Time.time >= nextKnockTime && knockAction.WasPressedThisFrame())
         {
             nextKnockTime = Time.time + secondsBetweenKnocks;
             KnockRpc();

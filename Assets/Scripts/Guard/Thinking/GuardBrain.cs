@@ -309,6 +309,16 @@ public class GuardBrain : MonoBehaviour
         state = routine;
     }
 
+    /// <summary>
+    /// When two play and the other computer is gone, he starts to think here. What he was busy with was there,
+    /// so he starts his day again from where he stands.
+    /// </summary>
+    public void StartThinkingHere()
+    {
+        WakeUp();
+        BackToRoutine();
+    }
+
     /// <summary>What he was sent to do is done. First he is free again, because what happens next may send him somewhere else.</summary>
     public void FinishErrand()
     {

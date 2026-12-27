@@ -22,7 +22,7 @@ public class ChaseState : GuardState
     {
         GuardPlan plan = Guard.Plan;
         bool canBeFound = knowsWhereHeIs || CanBeFound();
-        if (knowsWhereHeIs || (canBeFound && Guard.Eyes.SeesHero))
+        if (knowsWhereHeIs || (canBeFound && Guard.Team.SeesQuarry(Guard)))
         {
             secondsLost = 0f;
             lastSeenPlace = Guard.Team.QuarryPlace(Guard);
@@ -34,7 +34,7 @@ public class ChaseState : GuardState
         if (secondsLost > plan.secondsToLoseHim)
         {
             // First what he does next, and then back: he goes on without standing.
-            Guard.Team.SearchTheCell(Guard);
+            Guard.Team.SearchTheCellForQuarry(Guard);
             Guard.BackToRoutine();
             return;
         }
@@ -62,11 +62,6 @@ public class ChaseState : GuardState
         {
             return false;
         }
-        if (Guard.Team.ChasesTheOther(Guard))
-        {
-            // The hiding places belong to the hero of this computer. The second hostage is found wherever he stands.
-            return true;
-        }
-        return !Guard.Eyes.HeroIsInHidingPlace || secondsLost < Guard.Plan.sawHimHideSeconds;
+        return !Guard.Team.QuarryIsHiding(Guard) || secondsLost < Guard.Plan.sawHimHideSeconds;
     }
 }
