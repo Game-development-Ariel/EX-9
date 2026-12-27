@@ -91,6 +91,26 @@ public class CellRounds : MonoBehaviour
         SecondsToNextCheck = Mathf.Max(SecondsToNextCheck, seconds);
     }
 
+    /// <summary>
+    /// When two play, the checks are counted on the other computer. Here the time to the next one is only shown,
+    /// and the keys are heard at the same moment.
+    /// </summary>
+    public void ShowFromFar(bool haveStarted, float secondsToNextCheck)
+    {
+        // The time jumped back up: a check is over, and the keys of the next one were not heard yet.
+        if (secondsToNextCheck > SecondsToNextCheck)
+        {
+            heardKeys = false;
+        }
+        HaveStarted = haveStarted;
+        SecondsToNextCheck = secondsToNextCheck;
+        if (KeysAreHeard && !heardKeys)
+        {
+            heardKeys = true;
+            cellCheckComing.Raise();
+        }
+    }
+
     private void Update()
     {
         if (!HaveStarted)

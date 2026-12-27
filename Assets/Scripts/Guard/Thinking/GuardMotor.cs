@@ -101,6 +101,15 @@ public class GuardMotor : MonoBehaviour
         look = degrees;
     }
 
+    /// <summary>
+    /// When two play, the guard thinks on the other computer and here he is only shown: this is how far his head is turned there.
+    /// </summary>
+    public void ShowHeadTurn(float degrees)
+    {
+        look = degrees;
+        lead = 0f;
+    }
+
     /// <summary>Walks along his way at this speed. Returns true when he is at its end.</summary>
     public bool Walk(float wantedSpeed, float seconds)
     {

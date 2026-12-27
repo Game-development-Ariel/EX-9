@@ -101,12 +101,12 @@ public class GuardBrain : MonoBehaviour
     /// <summary>His talks with the other guards.</summary>
     public GuardTalk Talk => routine.Talk;
 
-    /// <summary>How far he is from the hero, in meters along the floor.</summary>
+    /// <summary>How far he is from the one he is after (the hero, or the second hostage), in meters along the floor.</summary>
     public float DistanceToHero
     {
         get
         {
-            Vector3 toHero = team.HeroPlace - transform.position;
+            Vector3 toHero = team.QuarryPlace(this) - transform.position;
             toHero.y = 0f;
             return toHero.magnitude;
         }
