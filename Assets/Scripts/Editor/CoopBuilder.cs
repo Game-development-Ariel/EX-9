@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Builds what the game for two needs, as prefabs: the hostage the other player sees, and the object that connects
-/// the two players (CoopGame). The scenes of the levels don't change: CoopStarter puts the game for two into a level
+/// the two players (CoopGame), with its waiting room. The scenes of the levels don't change: CoopStarter puts the game for two into a level
 /// when the player chose it in the menu. Run it from Tools > Tunnel > Build Game For Two after changing this builder.
 /// </summary>
 public static class CoopBuilder
@@ -170,6 +170,7 @@ public static class CoopBuilder
         CoopGame coop = game.AddComponent<CoopGame>();
         SetupTools.SetField(coop, "hostagePrefab", hostage);
         SetupTools.SetField(coop, "sharedDayPrefab", sharedDay);
+        WaitingRoomBuilder.Build(game.transform, coop);
         PrefabUtility.SaveAsPrefabAsset(game, GamePath);
         Object.DestroyImmediate(game);
     }

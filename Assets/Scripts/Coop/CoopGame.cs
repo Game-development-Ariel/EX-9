@@ -35,6 +35,9 @@ public class CoopGame : MonoBehaviour
     /// <summary>True when this player is in a room.</summary>
     public bool IsConnected => runner != null && runner.IsRunning;
 
+    /// <summary>How many hostages a full room has.</summary>
+    public int PlayersInRoom => playersInRoom;
+
     /// <summary>How many hostages are in the room now, with this one. 0 while he is not in a room.</summary>
     public int PlayersNow { get; private set; }
 

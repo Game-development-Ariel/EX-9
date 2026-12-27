@@ -24,7 +24,8 @@ public class ImageFlicker : MonoBehaviour
     private void Update()
     {
         // Perlin noise changes smoothly between 0 and 1, so the light has no jumps.
-        float noise = Mathf.PerlinNoise(Time.time * speed, 0f);
+        // The real time, so the light also trembles on a screen that stops the time of the game (the waiting room).
+        float noise = Mathf.PerlinNoise(Time.unscaledTime * speed, 0f);
         Color color = image.color;
         color.a = fullAlpha * (1f - depth * noise);
         image.color = color;
