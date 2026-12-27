@@ -26,6 +26,7 @@ public static class ProjectBuilder
     [MenuItem("Tools/Tunnel/Build All Scenes")]
     public static void BuildAllScenes()
     {
+        CoopBuilder.Build();
         EndingBuilder.Build();
         LevelSceneBuilder.BuildAll();
         SceneBuilder.Build();

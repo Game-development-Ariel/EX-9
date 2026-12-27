@@ -67,6 +67,8 @@ public class MainMenu : MonoBehaviour
     {
         // After "play again" the mouse is still caught by the game from the last round, and a menu needs a free mouse.
         Cursor.lockState = CursorLockMode.None;
+        // Back in the menu the player is alone again, until he chooses to play with a friend.
+        CoopChoice.IsOn = false;
         if (PlayerSession.Current.HasStarted)
         {
             ShowFirstPage();

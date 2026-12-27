@@ -24,7 +24,7 @@ public static class MenuBuilder
     private static readonly Color ButtonWaiting = new Color(0.62f, 0.6f, 0.56f);
     private static readonly Color ButtonChosen = new Color(1f, 0.85f, 0.55f);
     private static readonly Color ButtonPressed = new Color(1f, 0.95f, 0.8f);
-    private static readonly Vector2 ButtonSize = new Vector2(520f, 64f);
+    private static readonly Vector2 ButtonSize = new Vector2(520f, 56f);
     private const int ButtonFontSize = 34;
     private const float ButtonFadeSeconds = 0.12f;
 
@@ -49,7 +49,7 @@ public static class MenuBuilder
 
     // The buttons of the first page, from the top down, this far apart. They stand in the middle of the screen's width.
     private const float FirstButtonY = -40f;
-    private const float ButtonSpacing = 70f;
+    private const float ButtonSpacing = 60f;
     private const float ButtonX = 0f;
     // Continue stands above the others, and only a player who finished a stage sees it.
     private const float ContinueButtonY = FirstButtonY + ButtonSpacing;
@@ -109,6 +109,11 @@ public static class MenuBuilder
             fields.FindProperty("sceneName").stringValue = level.sceneName;
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
+        y -= ButtonSpacing;
+        // The two play the last level, the night of the digging.
+        LevelSettings levelForTwo = GameAssets.Levels[GameAssets.Levels.Length - 1];
+        Button together = AddButton(first, "Play with a friend", smallFont, new Vector2(ButtonX, y));
+        SetupTools.SetText(together.gameObject.AddComponent<PlayTogetherButton>(), "sceneName", levelForTwo.sceneName);
         y -= ButtonSpacing;
         Button howTo = AddButton(first, "How to play", smallFont, new Vector2(ButtonX, y));
         y -= ButtonSpacing;

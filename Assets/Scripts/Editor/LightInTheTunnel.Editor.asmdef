@@ -2,6 +2,7 @@
     "name": "LightInTheTunnel.Editor",
     "rootNamespace": "",
     "references": [
+        "Fusion.Unity",
         "LightInTheTunnel",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",
