@@ -148,7 +148,8 @@ public class FirstPersonMovement : MonoBehaviour
 
     private void Update()
     {
-        Vector2 input = HandsAreBusy() ? Vector2.zero : Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
+        // While he reads or the game is paused he stands, also when a second player keeps the world going.
+        Vector2 input = HandsAreBusy() || GameTime.IsStopped ? Vector2.zero : Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
 
         // The input is in the hero's own directions: Y is forward and X is to his right.
         Vector3 walkVelocity = (transform.forward * input.y + transform.right * input.x) * (walkSpeed * SpeedPart);

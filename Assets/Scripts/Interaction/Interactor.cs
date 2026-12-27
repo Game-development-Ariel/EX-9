@@ -60,7 +60,7 @@ public class Interactor : MonoBehaviour
     private void Update()
     {
         // While the game is paused the hands do nothing.
-        if (Time.timeScale == 0f)
+        if (GameTime.IsStopped)
         {
             return;
         }

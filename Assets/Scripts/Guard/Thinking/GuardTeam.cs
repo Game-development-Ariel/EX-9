@@ -72,6 +72,8 @@ public class GuardTeam : MonoBehaviour
     private GuardBrain searcher;
     // The guard who runs after the second hostage, when two play. Null most of the time.
     private GuardBrain chasesOther;
+    // The guard who searches the cell because of the second hostage, and will run after him from there. Null most of the time.
+    private GuardBrain searchesForOther;
 
     /// <summary>The second hostage, when two play. Null when the player is alone.</summary>
     public ISecondHostage Other { get; set; }
@@ -98,6 +100,18 @@ public class GuardTeam : MonoBehaviour
     public bool QuarryIsBehindTheWall(GuardBrain guard)
     {
         return ChasesTheOther(guard) ? Other.IsBehindTheWall : HeroIsBehindTheWall;
+    }
+
+    /// <summary>True when this guard sees the one he is after.</summary>
+    public bool SeesQuarry(GuardBrain guard)
+    {
+        return ChasesTheOther(guard) ? guard.Eyes.SeesPlace(Other.Place) : guard.Eyes.SeesHero;
+    }
+
+    /// <summary>True when the one this guard is after stands in a hiding place.</summary>
+    public bool QuarryIsHiding(GuardBrain guard)
+    {
+        return guard.Eyes.IsHidingPlace(QuarryPlace(guard));
     }
 
     /// <summary>The place in front of the hole in the wall of the cell.</summary>
@@ -145,6 +159,7 @@ public class GuardTeam : MonoBehaviour
         seen = "";
         // After a catch every guard goes back to his day, also the one who ran after the second hostage.
         chasesOther = null;
+        searchesForOther = null;
     }
 
     /// <summary>Writes a message about this guard on the screen. {0} in the words is his name.</summary>
@@ -287,10 +302,15 @@ public class GuardTeam : MonoBehaviour
     private bool OtherIsMissing => Other != null && Other.IsThere && !Other.IsInCell;
 
     /// <summary>
-    /// A guard is sure that he saw the second hostage outside. He knows where he is and runs until he has him.
-    /// Only one guard runs after him at a time.
+    /// A guard is sure that he saw the second hostage outside. He runs after him, and can lose him, exactly as with the hero.
     /// </summary>
     public void OtherWasSeen(GuardBrain guard)
+    {
+        ChaseOther(guard, false);
+    }
+
+    /// <summary>Only one guard runs after the second hostage at a time.</summary>
+    private void ChaseOther(GuardBrain guard, bool knowsWhereHeIs)
     {
         if (chasesOther != null || guard.IsChasing || Other == null || !Other.IsThere)
         {
@@ -298,7 +318,7 @@ public class GuardTeam : MonoBehaviour
         }
         chasesOther = guard;
         guard.BeWorriedAtLeast(1f);
-        guard.Chase(true);
+        guard.Chase(knowsWhereHeIs);
         foreach (GuardBrain other in guards)
         {
             other.BeWorriedAtLeast(other.Plan.worryOfTheOthers);
@@ -309,17 +329,47 @@ public class GuardTeam : MonoBehaviour
     public void CameraSawOther()
     {
         GuardBrain closest = ClosestWhoCanGo();
-        if (closest == null || chasesOther != null)
+        if (closest != null && chasesOther == null)
+        {
+            SearchTheCellForOther(closest);
+        }
+    }
+
+    /// <summary>A guard lost the one he ran after. He goes to search the cell, and from there he knows where to look.</summary>
+    public void SearchTheCellForQuarry(GuardBrain guard)
+    {
+        if (!ChasesTheOther(guard))
+        {
+            SearchTheCell(guard);
+            return;
+        }
+        chasesOther = null;
+        SearchTheCellForOther(guard);
+    }
+
+    private void SearchTheCellForOther(GuardBrain guard)
+    {
+        if (searchesForOther != null)
         {
             return;
         }
-        closest.BeWorriedAtLeast(1f);
-        closest.Send(closest.Plan.searchTheCell, () => OtherWasSeen(closest));
+        searchesForOther = guard;
+        guard.BeWorriedAtLeast(1f);
+        guard.Send(guard.Plan.searchTheCell, () =>
+        {
+            // The second hostage may have been caught by another guard on the way. Then there is nobody to run after.
+            if (searchesForOther == guard)
+            {
+                searchesForOther = null;
+                ChaseOther(guard, true);
+            }
+        });
     }
 
     /// <summary>The second hostage left the room. Whoever ran after him goes back to his day.</summary>
     public void ForgetTheOther()
     {
+        searchesForOther = null;
         if (chasesOther != null)
         {
             chasesOther.BackToRoutine();
@@ -355,7 +405,7 @@ public class GuardTeam : MonoBehaviour
         else if (OtherIsMissing)
         {
             // Two mattresses and one hostage: the guard runs after the one who is missing.
-            OtherWasSeen(guard);
+            ChaseOther(guard, true);
         }
         else if (way.LeavesSign)
         {
@@ -401,6 +451,7 @@ public class GuardTeam : MonoBehaviour
         {
             // He has the second hostage. What a catch does to a hostage happens on that hostage's computer.
             chasesOther = null;
+            searchesForOther = null;
             guard.BackToRoutine();
             Other.TellHeWasCaught(string.Format(reason, guard.Character.name));
             return;

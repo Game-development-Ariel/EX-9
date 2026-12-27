@@ -1,4 +1,5 @@
 using System.Collections;
+using Fusion;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -28,7 +29,9 @@ public class TwoComputersTests : DayTests
     private const float SecondChecksAt = 14f;
     private const float SecondActsAt = 16f;
     private const float FirstChecksAt = 26f;
-    private const float SecondWalksOutAt = 30f;
+    private const float FirstLosesAllHopeAt = 28f;
+    private const float SecondChecksPrayerAt = 33f;
+    private const float SecondWalksOutAt = 36f;
     private const float CatchLimitSeconds = 120f;
     private const float GoodbyeLimitSeconds = 200f;
 
@@ -36,6 +39,7 @@ public class TwoComputersTests : DayTests
     private const int HopeGivenBySecond = 4;
     // Being close to each other gives a little hope by itself, so the two numbers are compared with this much room.
     private const int HopeRoom = 3;
+    private const int HopeOfTheLastPrayer = 25;
     private const int OneMeter = 1;
     private const int TwoMeters = 2;
     // More holding than any meter needs, in seconds.
@@ -95,6 +99,8 @@ public class TwoComputersTests : DayTests
         Assert.IsNotNull(HostageAvatar.Other, "The hostage of the other player got here.");
         metAt = Time.realtimeSinceStartup;
 
+        yield return null;
+        Assert.IsTrue(GameTime.WorldGoesOn, "With two in the room nobody can stop the guards of the other.");
         bool guardsThinkHere = !Team.Other.GuardsThinkElsewhere;
         Note($"met. guards think here: {guardsThinkHere}. hope {hope.Current}, meters {site.MetersDug}");
         yield return guardsThinkHere ? FirstPlayer() : SecondPlayer();
@@ -118,6 +124,12 @@ public class TwoComputersTests : DayTests
         Note($"first checks. hope {hope.Current}, meters {site.MetersDug}");
         Assert.AreEqual(TwoMeters, site.MetersDug, "The meter of the second player got here.");
         Assert.AreEqual(hopeAfterMine + HopeGivenBySecond, hope.Current, HopeRoom, "The hope the second player got is here too.");
+
+        yield return WaitUntilSecond(FirstLosesAllHopeAt);
+        hope.Lose(hope.Current, "test");
+        yield return WaitUntilSecond(SecondChecksPrayerAt);
+        Note($"first after the last prayer. hope {hope.Current}");
+        Assert.AreEqual(HopeOfTheLastPrayer, hope.Current, HopeRoom, "The last prayer gave its hope once.");
 
         // The second player walks out to a guard. Here that guard has to run after him, and then the second player leaves.
         bool wasChased = false;
@@ -165,6 +177,10 @@ public class TwoComputersTests : DayTests
         Note($"second acted. hope {hopeOfFirst} -> {hope.Current}, meters {site.MetersDug}");
         Assert.AreEqual(TwoMeters, site.MetersDug);
 
+        yield return WaitUntilSecond(SecondChecksPrayerAt);
+        Note($"second after the last prayer. hope {hope.Current}");
+        Assert.AreEqual(HopeOfTheLastPrayer, hope.Current, HopeRoom, "One hope ran out, and one prayer brought it back.");
+
         yield return WaitUntilSecond(SecondWalksOutAt);
         Note($"second walks out. hope {hope.Current}, the other hostage is at {HostageAvatar.Other.transform.position}");
         // He stands in front of a guard until that guard, who thinks on the other computer, has him.
@@ -180,6 +196,26 @@ public class TwoComputersTests : DayTests
         }
         Note($"second was caught {Catches} times");
         Assert.AreEqual(1, Catches, "The guard of the first computer caught the second player, and he was told.");
+
+        // The internet is gone in the middle of the night: the guards of this computer have to think again.
+        yield return Object.FindAnyObjectByType<NetworkRunner>().Shutdown();
+        yield return new WaitForSeconds(1f);
+        Assert.IsNull(Team.Other);
+        Assert.IsTrue(Team.Guards[0].enabled, "The guards think here now.");
+        Vector3[] placesAlone = GuardPlaces();
+        float movedAlone = 0f;
+        limit = Time.realtimeSinceStartup + CatchLimitSeconds;
+        while (movedAlone < MovedMeters && Time.realtimeSinceStartup < limit)
+        {
+            Vector3[] now = GuardPlaces();
+            for (int i = 0; i < now.Length; i++)
+            {
+                movedAlone = Mathf.Max(movedAlone, Vector3.Distance(placesAlone[i], now[i]));
+            }
+            yield return null;
+        }
+        Note($"second alone. a guard moved {movedAlone:0.0} m");
+        Assert.Greater(movedAlone, MovedMeters, "And they walk.");
     }
 
     private Vector3[] GuardPlaces()

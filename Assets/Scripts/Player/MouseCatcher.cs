@@ -41,7 +41,7 @@ public class MouseCatcher : MonoBehaviour
     private void Update()
     {
         // While the game is paused the mouse belongs to the pause window.
-        if (Time.timeScale == 0f)
+        if (GameTime.IsStopped)
         {
             return;
         }

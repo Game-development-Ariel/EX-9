@@ -37,14 +37,28 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
     private MonoBehaviour[] thinkers = new MonoBehaviour[0];
     private float nextReportTime;
     private bool hadOther;
+    private Vector3 lastPlace;
+    // True while the guards of this computer were last told to think.
+    private bool guardsThinkHere;
 
     // ---------------------------------------------------------------- what the guards ask about the second hostage
 
     public bool GuardsThinkElsewhere => !HasStateAuthority;
     public bool IsThere => HostageAvatar.Other != null;
-    public Vector3 Place => HostageAvatar.Other.transform.position;
-    public bool IsInCell => HostageAvatar.Other.IsInCell;
-    public bool IsBehindTheWall => HostageAvatar.Other.IsBehindTheWall;
+    public Vector3 Place
+    {
+        get
+        {
+            // He may leave the room while a guard runs after him. Until the guard is told, the last place is the answer.
+            if (IsThere)
+            {
+                lastPlace = HostageAvatar.Other.transform.position;
+            }
+            return lastPlace;
+        }
+    }
+    public bool IsInCell => IsThere && HostageAvatar.Other.IsInCell;
+    public bool IsBehindTheWall => IsThere && HostageAvatar.Other.IsBehindTheWall;
 
     public void TellHeWasCaught(string reason)
     {
@@ -64,29 +78,27 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
         lastCatch = FindAnyObjectByType<LastCatch>();
         team.Other = this;
         thinkers = FindThinkers();
+        guardsThinkHere = true;
         SetThinking(HasStateAuthority);
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
-        if (team != null)
+        // The level itself is closing, and there are no guards any more.
+        if (team == null)
         {
-            team.Other = null;
+            return;
         }
+        // The room is gone (the internet was lost), and this player goes on alone. The guards must think here again.
+        team.ForgetTheOther();
+        team.Other = null;
+        SetThinking(true);
     }
 
     // Fusion calls this when the object gets a new owner: the first player left, and now the guards think here.
     public void StateAuthorityChanged()
     {
         SetThinking(HasStateAuthority);
-        if (HasStateAuthority)
-        {
-            foreach (GuardBrain guard in team.Guards)
-            {
-                // What he was busy with was on the other computer. He starts his day again from where he stands.
-                guard.BackToRoutine();
-            }
-        }
     }
 
     private MonoBehaviour[] FindThinkers()
@@ -111,9 +123,25 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
 
     private void SetThinking(bool thinksHere)
     {
+        if (thinksHere == guardsThinkHere)
+        {
+            return;
+        }
+        guardsThinkHere = thinksHere;
         foreach (MonoBehaviour thinker in thinkers)
         {
-            thinker.enabled = thinksHere;
+            // Some of them may be gone already when the level closes.
+            if (thinker != null)
+            {
+                thinker.enabled = thinksHere;
+            }
+        }
+        if (thinksHere)
+        {
+            foreach (GuardBrain guard in team.Guards)
+            {
+                guard.StartThinkingHere();
+            }
         }
     }
 

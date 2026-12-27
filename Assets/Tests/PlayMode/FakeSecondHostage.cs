@@ -12,12 +12,16 @@ public class FakeSecondHostage : ISecondHostage
     /// <summary>Why he was caught, or null while he is free.</summary>
     public string CaughtBecause { get; private set; }
 
+    /// <summary>How many times he was caught.</summary>
+    public int TimesCaught { get; private set; }
+
     /// <summary>True when the guards of the other computer were told that a camera saw the hero.</summary>
     public bool CameraWasTold { get; private set; }
 
     public void TellHeWasCaught(string reason)
     {
         CaughtBecause = reason;
+        TimesCaught++;
     }
 
     public void TellCameraSawMe()

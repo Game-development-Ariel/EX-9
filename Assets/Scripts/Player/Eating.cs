@@ -67,7 +67,7 @@ public class Eating : MonoBehaviour
             current = null;
         }
         // While the game is paused the key does nothing.
-        if (Time.timeScale <= 0f || !eatAction.WasPressedThisFrame())
+        if (GameTime.IsStopped || !eatAction.WasPressedThisFrame())
         {
             return;
         }

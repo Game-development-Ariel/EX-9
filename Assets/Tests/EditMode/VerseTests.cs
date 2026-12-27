@@ -63,6 +63,26 @@ public class VerseTests
         Assert.IsFalse(GameTime.IsStopped);
     }
 
+    [Test]
+    public void WhenTwoPlayAPauseHoldsOnlyTheHeroOfThisComputer()
+    {
+        object pause = new object();
+        GameTime.WorldGoesOn = true;
+        GameTime.Stop(pause);
+        Assert.AreEqual(NormalSpeed, Time.timeScale, "The guards are also the other player's.");
+        Assert.IsTrue(GameTime.IsStopped, "The keys of this hero wait.");
+
+        GameTime.WorldGoesOn = false;
+        Assert.AreEqual(0f, Time.timeScale, "The other player left in the middle of the pause.");
+        GameTime.WorldGoesOn = true;
+        Assert.AreEqual(NormalSpeed, Time.timeScale, "And another one came.");
+
+        GameTime.Go(pause);
+        GameTime.WorldGoesOn = false;
+        Assert.AreEqual(NormalSpeed, Time.timeScale);
+        Assert.IsFalse(GameTime.IsStopped);
+    }
+
     private static VerseBook Book()
     {
         return AssetDatabase.LoadAssetAtPath<VerseBook>(BookPath);

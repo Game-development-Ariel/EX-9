@@ -98,7 +98,7 @@ public class Lamp : MonoBehaviour
     private void Update()
     {
         // While the game is paused the key does nothing.
-        if (isBuilt && Time.timeScale > 0f && switchAction.WasPressedThisFrame())
+        if (isBuilt && !GameTime.IsStopped && switchAction.WasPressedThisFrame())
         {
             isOn = !isOn;
             lampSwitched.Raise();

@@ -78,6 +78,54 @@ public class CoopGuardsTests : DayTests
 
     [UnityTest]
     [Timeout(TestLimitMilliseconds)]
+    public IEnumerator AGuardCanLoseTheSecondHostageAndThenSearchesTheCell()
+    {
+        yield return WakeUpWithSecondHostage();
+        GuardBrain guard = Team.Guards[0];
+        Team.OtherWasSeen(guard);
+
+        // He got away: he is back in the cell before the guard sees him again.
+        other.Place = Team.HeroPlace;
+        other.IsInCell = true;
+        float limit = Time.time + ChaseLimitSeconds;
+        yield return new WaitUntil(() => !guard.IsChasing || Time.time > limit);
+
+        Assert.IsNull(other.CaughtBecause, "The guard lost him, as he can lose the hero.");
+        Assert.IsTrue(guard.IsSentTo(guard.Plan.searchTheCell), "Now he goes to search the cell.");
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator WhoeverSearchedForTheSecondHostageStopsWhenAnotherGuardCaughtHim()
+    {
+        yield return WakeUpWithSecondHostage();
+        Team.CameraSawOther();
+        GuardBrain searcher = null;
+        GuardBrain catcher = null;
+        foreach (GuardBrain guard in Team.Guards)
+        {
+            if (guard.IsSentTo(guard.Plan.searchTheCell))
+            {
+                searcher = guard;
+            }
+            else
+            {
+                catcher = guard;
+            }
+        }
+        Assert.IsNotNull(searcher, "The camera sent a guard.");
+
+        Team.OtherWasSeen(catcher);
+        Team.Catch(catcher);
+        float limit = Time.time + ChaseLimitSeconds;
+        yield return new WaitUntil(() => !searcher.IsSentTo(searcher.Plan.searchTheCell) || Time.time > limit);
+
+        Assert.AreEqual(1, other.TimesCaught, "One mistake is one catch.");
+        Assert.IsFalse(Team.ChasesTheOther(searcher));
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
     public IEnumerator ACameraOnTheShowingComputerTellsTheThinkingOne()
     {
         yield return WakeUpWithSecondHostage();

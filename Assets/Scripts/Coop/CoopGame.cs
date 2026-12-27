@@ -35,7 +35,7 @@ public class CoopGame : MonoBehaviour
     /// <summary>True when this player is in a room.</summary>
     public bool IsConnected => runner != null && runner.IsRunning;
 
-    /// <summary>How many hostages are in the room now, with this one. 0 before the room is joined.</summary>
+    /// <summary>How many hostages are in the room now, with this one. 0 while he is not in a room.</summary>
     public int PlayersNow { get; private set; }
 
     private async void Start()
@@ -75,11 +75,9 @@ public class CoopGame : MonoBehaviour
 
     private void Update()
     {
-        if (!IsConnected)
-        {
-            return;
-        }
-        PlayersNow = CountPlayers();
+        // 0 when the room is gone, also when the internet was lost in the middle: then he is told, and goes on alone.
+        PlayersNow = IsConnected ? CountPlayers() : 0;
+        GameTime.WorldGoesOn = PlayersNow >= playersInRoom;
         if (PlayersNow != playersSeen)
         {
             Say(PlayersNow >= playersInRoom ? wordsWhenTogether : playersSeen == 0 ? wordsWhenAlone : wordsWhenHeLeft);
@@ -107,6 +105,7 @@ public class CoopGame : MonoBehaviour
 
     private void OnDestroy()
     {
+        GameTime.WorldGoesOn = false;
         if (runner != null)
         {
             runner.Shutdown();
