@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -36,6 +37,9 @@ public class Interactor : MonoBehaviour
 
     /// <summary>True while he holds the key on work that takes time, like moving stones or praying. He stands still then.</summary>
     public bool IsWorking => Current != null && Current.IsBeingHeld && Current.HoldSeconds > 0f;
+
+    /// <summary>Raised when his hands used a thing: a press was enough, or the holding was complete.</summary>
+    public event Action UsedThing;
 
     private void Awake()
     {
@@ -86,6 +90,7 @@ public class Interactor : MonoBehaviour
             if (!used.IsBeingHeld)
             {
                 waitsForNewPress = true;
+                UsedThing?.Invoke();
             }
         }
         else

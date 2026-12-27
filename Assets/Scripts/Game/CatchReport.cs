@@ -92,8 +92,9 @@ public class CatchReport : MonoBehaviour
         if (wasCaught)
         {
             thoughts.Show(string.Join(gap, Sentences()), seconds);
-            wasCaught = hasLostWay = hasLostThings = hasLostFood = hasLostStones = false;
         }
+        // Also what was lost without a catch is forgotten: a guard who closes the hole after he caught the second hostage is not this hero's story.
+        wasCaught = hasLostWay = hasLostThings = hasLostFood = hasLostStones = false;
     }
 
     private List<string> Sentences()

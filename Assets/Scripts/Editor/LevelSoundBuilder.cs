@@ -319,7 +319,7 @@ public static class LevelSoundBuilder
     }
 
     /// <summary>Fills one SoundSet of a script: its recordings by name, how loud it is, and how much its height changes.</summary>
-    private static void SetSounds(Object target, string field, float volume, float pitchChange, params string[] clipNames)
+    public static void SetSounds(Object target, string field, float volume, float pitchChange, params string[] clipNames)
     {
         var fields = new SerializedObject(target);
         SerializedProperty set = fields.FindProperty(field);

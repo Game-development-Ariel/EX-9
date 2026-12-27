@@ -28,6 +28,7 @@ public class TwoComputersTests : DayTests
     private const float FirstActsAt = 5f;
     private const float SecondChecksAt = 14f;
     private const float SecondActsAt = 16f;
+    private const float FirstGoesHomeAt = 20f;
     private const float FirstChecksAt = 26f;
     private const float FirstLosesAllHopeAt = 28f;
     private const float SecondChecksPrayerAt = 33f;
@@ -49,7 +50,12 @@ public class TwoComputersTests : DayTests
     // The second player stands this far in front of a guard, in meters.
     private const float InFrontOfGuard = 2f;
 
+    // Half a second of work: a part of a meter, and not all of it.
+    private const float ShortHold = 0.5f;
+
     private Hope hope;
+    private Door door;
+    private HiddenWay way;
     private DigSite site;
     private float metAt;
 
@@ -88,6 +94,8 @@ public class TwoComputersTests : DayTests
         Application.targetFrameRate = FramesPerSecond;
         hope = Object.FindAnyObjectByType<Hope>();
         site = Object.FindAnyObjectByType<DigSite>();
+        door = Object.FindAnyObjectByType<Door>();
+        way = Object.FindAnyObjectByType<HiddenWay>();
         CoopGame game = Object.FindAnyObjectByType<CoopGame>();
 
         float limit = Time.realtimeSinceStartup + RoomLimitSeconds;
@@ -119,10 +127,20 @@ public class TwoComputersTests : DayTests
         Note($"first acted. hope {hopeBefore} -> {hope.Current}, meters {site.MetersDug}");
         Assert.AreEqual(OneMeter, site.MetersDug);
         int hopeAfterMine = hope.Current;
+        // He digs a part of the next meter, opens the door and the blanket, and crawls into the shaft.
+        site.CurrentBlock.Dig.Hold(ShortHold);
+        site.CurrentBlock.Dig.Release();
+        door.GetComponent<Interactable>().Hold(0f);
+        way.LiftBlanket();
+        Vector3 home = Walker.Hero.position;
+        PutHeroAt(Layout.TileCenter(Layout.FindAll(LevelLayout.ShaftFloor)[0]));
+        yield return WaitUntilSecond(FirstGoesHomeAt);
+        PutHeroAt(home);
 
         yield return WaitUntilSecond(FirstChecksAt);
         Note($"first checks. hope {hope.Current}, meters {site.MetersDug}");
         Assert.AreEqual(TwoMeters, site.MetersDug, "The meter of the second player got here.");
+        Assert.IsTrue(way.IsCovered, "The second player hung the blanket, and it hangs here too.");
         Assert.AreEqual(hopeAfterMine + HopeGivenBySecond, hope.Current, HopeRoom, "The hope the second player got is here too.");
 
         yield return WaitUntilSecond(FirstLosesAllHopeAt);
@@ -169,10 +187,17 @@ public class TwoComputersTests : DayTests
         Note($"second checks. hope {hope.Current}, meters {site.MetersDug}, a guard moved {farthest:0.0} m");
         Assert.Greater(farthest, MovedMeters, "The guards walk here as they walk on the first computer.");
         Assert.AreEqual(OneMeter, site.MetersDug, "The meter of the first player got here.");
+        HostageAct act = HostageAvatar.Other.GetComponent<HostagePoses>().Act;
+        Note($"second sees. door {door.IsOpen}, way {way.State}, covered {way.IsCovered}, earth {site.CurrentBlock.Dig.Progress:0.00}, low {act.IsLow}, holds {act.Holds}");
+        Assert.IsTrue(door.IsOpen, "The first player opened the door, and it is open here too.");
+        Assert.IsTrue(way.IsOpen, "He pushed the blanket aside, and the hole is seen here too.");
+        Assert.Greater(site.CurrentBlock.Dig.Progress, 0f, "The part of a meter he dug is dug here too.");
+        Assert.IsTrue(act.IsLow, "He crawls in the shaft, and his body here is on its hands and knees.");
         int hopeOfFirst = hope.Current;
 
         yield return WaitUntilSecond(SecondActsAt);
         hope.Add(HopeGivenBySecond, "test");
+        way.Follow(WayState.Open, true);
         yield return DigOneMeter();
         Note($"second acted. hope {hopeOfFirst} -> {hope.Current}, meters {site.MetersDug}");
         Assert.AreEqual(TwoMeters, site.MetersDug);
@@ -226,6 +251,15 @@ public class TwoComputersTests : DayTests
             places[i] = Team.Guards[i].transform.position;
         }
         return places;
+    }
+
+    private void PutHeroAt(Vector3 place)
+    {
+        CharacterController body = Walker.Hero.GetComponent<CharacterController>();
+        // The controller would bring him back to where it knows he was.
+        body.enabled = false;
+        Walker.Hero.position = new Vector3(place.x, Walker.Hero.position.y, place.z);
+        body.enabled = true;
     }
 
     /// <summary>Digs the next meter of earth as the hero's hands would, without walking to it.</summary>

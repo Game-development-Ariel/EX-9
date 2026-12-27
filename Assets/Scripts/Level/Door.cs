@@ -17,8 +17,10 @@ public class Door : MonoBehaviour
     [SerializeField] private float swingSpeed = 70f;
 
     private Interactable interactable;
-    private bool isOpen;
     private Quaternion openRotation;
+
+    /// <summary>True from the moment somebody opened it.</summary>
+    public bool IsOpen { get; private set; }
 
     private void Awake()
     {
@@ -36,15 +38,22 @@ public class Door : MonoBehaviour
         interactable.Used -= Open;
     }
 
+    /// <summary>When two play: the other hostage opened it, so it swings open here too. The sound of it comes from where he stands.</summary>
+    public void Follow()
+    {
+        IsOpen = true;
+        interactable.enabled = false;
+    }
+
     private void Open()
     {
-        isOpen = true;
+        IsOpen = true;
         doorOpened.Raise();
     }
 
     private void Update()
     {
-        if (isOpen)
+        if (IsOpen)
         {
             // RotateTowards never passes the goal, so the door stops exactly at the open angle.
             transform.rotation = Quaternion.RotateTowards(transform.rotation, openRotation, swingSpeed * Time.deltaTime);
