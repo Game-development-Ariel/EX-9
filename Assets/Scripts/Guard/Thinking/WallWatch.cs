@@ -95,15 +95,19 @@ public class WallWatch : MonoBehaviour
                 continue;
             }
             bool seesWork = SeesTheWork(guard);
-            bool seesSign = way.LeavesSign && guard.Eyes.SeesPlace(way.SignPlace);
+            // The hole is the same on both computers, so only the guards who think look for it.
+            bool seesSign = !team.GuardsThinkElsewhere && way.LeavesSign && guard.Eyes.SeesPlace(way.SignPlace);
             secondsWitnessed[i] = seesWork || seesSign ? secondsWitnessed[i] + Time.deltaTime : 0f;
             if (secondsWitnessed[i] >= secondsToUnderstand)
             {
                 secondsWitnessed[i] = 0f;
                 string cause = seesWork ? causeWork : causeSign;
                 team.Tell(guard, cause + tooLate, shortThoughtSeconds);
-                team.Blame(guard, cause);
-                guard.Chase(true);
+                if (!team.IsToldElsewhere(guard, GuardClue.SeesWorkAtTheWall))
+                {
+                    team.Blame(guard, cause);
+                    guard.Chase(true);
+                }
             }
         }
     }
@@ -145,31 +149,57 @@ public class WallWatch : MonoBehaviour
     /// <summary>He heard the stones. He runs in, and catches whoever did not stop and did not hide the hole until he came.</summary>
     private void RunToTheCell(GuardBrain guard)
     {
-        if (alarm.Run(guard, guard.Plan.lookForTheNoise, () => LookAtTheWall(guard)))
+        if (!team.IsToldElsewhere(guard, GuardClue.StonesInTheWall))
         {
-            team.Tell(guard, thoughtWhenHeard, shortThoughtSeconds);
+            RunBecauseOf(guard, false);
         }
     }
 
-    private void LookAtTheWall(GuardBrain guard)
+    /// <summary>When two play: this guard heard the stones that the second hostage moves.</summary>
+    public void RunToTheOther(GuardBrain guard)
     {
-        if (way.IsBeingWorked)
+        RunBecauseOf(guard, true);
+    }
+
+    private void RunBecauseOf(GuardBrain guard, bool isAboutOther)
+    {
+        if (alarm.Run(guard, guard.Plan.lookForTheNoise, () => LookAtTheWall(guard, isAboutOther)))
+        {
+            team.TellWhoever(isAboutOther, guard, thoughtWhenHeard, shortThoughtSeconds);
+        }
+    }
+
+    /// <summary>He is there. Whoever still moves stones is caught, and for an open hole the one he came for.</summary>
+    private void LookAtTheWall(GuardBrain guard, bool isAboutOther)
+    {
+        bool heroWorks = way.IsBeingWorked;
+        bool otherWorks = team.HasOther && team.Other.IsMovingStones;
+        if (otherWorks)
+        {
+            team.CatchOther(guard, reasonWork);
+        }
+        if (heroWorks)
         {
             team.Catch(guard, reasonWork);
         }
-        else if (way.LeavesSign)
+        if (heroWorks || otherWorks)
         {
-            team.Catch(guard, reasonHole);
+            return;
+        }
+        if (way.LeavesSign)
+        {
+            team.CatchWhoever(isAboutOther, guard, reasonHole);
         }
         else if (alarm.HeardBefore && way.IsCovered)
         {
             way.LiftBlanket();
-            team.Catch(guard, reasonBlanket);
+            team.CatchWhoever(isAboutOther, guard, reasonBlanket);
         }
         else
         {
-            team.Tell(guard, thoughtWhenNothingFound, thoughtSeconds);
-            guard.Send(alarm.HeardBefore ? guard.Plan.listenLonger : guard.Plan.listenByTheCell, () => team.Tell(guard, thoughtWhenHeLeft, shortThoughtSeconds));
+            team.TellWhoever(isAboutOther, guard, thoughtWhenNothingFound, thoughtSeconds);
+            guard.Send(alarm.HeardBefore ? guard.Plan.listenLonger : guard.Plan.listenByTheCell,
+                () => team.TellWhoever(isAboutOther, guard, thoughtWhenHeLeft, shortThoughtSeconds));
         }
     }
 }

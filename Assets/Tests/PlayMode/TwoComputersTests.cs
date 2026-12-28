@@ -54,6 +54,9 @@ public class TwoComputersTests : DayTests
     // Half a second of work: a part of a meter, and not all of it.
     private const float ShortHold = 0.5f;
 
+    // So little work in a frame that the stones don't finish while the guards come.
+    private const float TouchSeconds = 0.0001f;
+
     private Hope hope;
     private Door door;
     private HiddenWay way;
@@ -106,6 +109,48 @@ public class TwoComputersTests : DayTests
     [Timeout(WholeTestMilliseconds)]
     public IEnumerator TwoHostagesShareTheNight()
     {
+        yield return Meet();
+        bool guardsThinkHere = !Team.Other.GuardsThinkElsewhere;
+        Note($"met. guards think here: {guardsThinkHere}. hope {hope.Current}, meters {site.MetersDug}");
+        yield return guardsThinkHere ? FirstPlayer() : SecondPlayer();
+    }
+
+    /// <summary>
+    /// The second player moves stones in the wall and doesn't stop. The guards think on the first computer,
+    /// and they have to hear him there, come, and take him and not the first player, who is quiet in the same cell.
+    /// </summary>
+    [UnityTest]
+    [Explicit]
+    [Timeout(WholeTestMilliseconds)]
+    public IEnumerator TheGuardsHearTheSecondPlayer()
+    {
+        yield return Meet();
+        bool guardsThinkHere = !Team.Other.GuardsThinkElsewhere;
+        Note($"met. guards think here: {guardsThinkHere}");
+        yield return WaitUntilSecond(FirstActsAt);
+        float limit = Time.realtimeSinceStartup + CatchLimitSeconds;
+        if (guardsThinkHere)
+        {
+            yield return new WaitUntil(() => !Team.Other.IsThere || Time.realtimeSinceStartup > limit + SecondsToSayGoodbye);
+            Note($"the other left: {!Team.Other.IsThere}. my catches: {Catches}");
+            Assert.AreEqual(0, Catches, "The first player was quiet, and nobody took him.");
+            yield break;
+        }
+        while (Catches == 0 && Time.realtimeSinceStartup < limit)
+        {
+            // A touch every frame, so short that the stones never finish.
+            way.StonesToMove.Hold(TouchSeconds);
+            yield return null;
+        }
+        string reason = Object.FindAnyObjectByType<LastCatch>().Reason;
+        Note($"second was caught {Catches} times: {reason}");
+        Assert.AreEqual(1, Catches, "The guards of the first computer heard the second player and came.");
+        yield return Object.FindAnyObjectByType<NetworkRunner>().Shutdown();
+    }
+
+    /// <summary>Opens the night, and waits until both copies are in one room.</summary>
+    private IEnumerator Meet()
+    {
         CoopChoice.IsOn = true;
         // This test is about the night itself, and not about the waiting room before it.
         CoopChoice.StartsAtOnce = true;
@@ -133,9 +178,6 @@ public class TwoComputersTests : DayTests
 
         yield return null;
         Assert.IsTrue(GameTime.WorldGoesOn, "With two in the room nobody can stop the guards of the other.");
-        bool guardsThinkHere = !Team.Other.GuardsThinkElsewhere;
-        Note($"met. guards think here: {guardsThinkHere}. hope {hope.Current}, meters {site.MetersDug}");
-        yield return guardsThinkHere ? FirstPlayer() : SecondPlayer();
     }
 
     // ---------------------------------------------------------------- the player where the guards think

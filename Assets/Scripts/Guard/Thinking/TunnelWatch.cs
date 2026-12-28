@@ -31,6 +31,9 @@ public class TunnelWatch : MonoBehaviour
     [Tooltip("Why he was caught")]
     [SerializeField] private string reason = "{0} came to look, and I did not stop.";
 
+    /// <summary>Where the noise of the tunnel comes out, and a guard comes to look.</summary>
+    public Vector3 PlaceToLook => hearing.Mouth;
+
     private void OnEnable()
     {
         hearing.Heard += RunToTheTunnel;
@@ -45,26 +48,49 @@ public class TunnelWatch : MonoBehaviour
     {
         if (digSite.IsNoisy)
         {
-            alarm.CallSomebody(hearing.Mouth);
+            alarm.CallSomebody(PlaceToLook);
         }
     }
 
     private void RunToTheTunnel(GuardBrain guard)
     {
-        if (alarm.Run(guard, lookAtTheSandbags, () => LookAtTheTunnel(guard)))
+        if (team.IsToldElsewhere(guard, GuardClue.WorkInTheTunnel))
+        {
+            return;
+        }
+        if (alarm.Run(guard, lookAtTheSandbags, () => LookAtTheTunnel(guard, false)))
         {
             team.Tell(guard, thoughtWhenHeard, thoughtSeconds);
         }
     }
 
-    private void LookAtTheTunnel(GuardBrain guard)
+    /// <summary>When two play: this guard heard the second hostage in the tunnel.</summary>
+    public void RunToTheOther(GuardBrain guard)
     {
-        if (hearing.GivesHimAway)
+        if (alarm.Run(guard, lookAtTheSandbags, () => LookAtTheTunnel(guard, true)))
+        {
+            team.TellWhoever(true, guard, thoughtWhenHeard, thoughtSeconds);
+        }
+    }
+
+    /// <summary>He is there. Whoever still gives himself away is caught, also when he came because of the other one.</summary>
+    private void LookAtTheTunnel(GuardBrain guard, bool isAboutOther)
+    {
+        bool heroIsNoticed = hearing.GivesHimAway;
+        bool otherIsNoticed = team.HasOther && team.Other.IsNoticedInTheTunnel;
+        if (otherIsNoticed)
+        {
+            team.CatchOther(guard, reason);
+        }
+        if (heroIsNoticed)
         {
             team.Catch(guard, reason);
+        }
+        if (heroIsNoticed || otherIsNoticed)
+        {
             return;
         }
-        team.Tell(guard, thoughtWhenNothingFound, thoughtSeconds);
-        guard.Send(alarm.HeardBefore ? listenLonger : listen, () => team.Tell(guard, thoughtWhenHeLeft, thoughtSeconds));
+        team.TellWhoever(isAboutOther, guard, thoughtWhenNothingFound, thoughtSeconds);
+        guard.Send(alarm.HeardBefore ? listenLonger : listen, () => team.TellWhoever(isAboutOther, guard, thoughtWhenHeLeft, thoughtSeconds));
     }
 }

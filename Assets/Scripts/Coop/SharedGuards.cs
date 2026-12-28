@@ -4,8 +4,8 @@ using UnityEngine;
 /// <summary>
 /// The guards, for two players. They think on one computer only: the one that owns this object (the first player in the room).
 /// That computer sends where every guard stands and where he looks, and the other computer only shows them.
-/// The eyes of a shown guard still look for the hostage of their own computer. When they are sure, the thinking computer
-/// is told, and the guard there runs after that hostage. When he has him, the hostage is told that he was caught.
+/// The eyes and the ears of a shown guard still work for the hostage of their own computer. What they notice is told to the thinking
+/// computer, and the guard there runs after that hostage. When he has him, the hostage is told that he was caught.
 /// </summary>
 public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityChanged
 {
@@ -31,11 +31,20 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
     [Networked, Capacity(MostGuards)] private NetworkArray<float> SightRanges => default;
     [Networked, Capacity(MostGuards)] private NetworkArray<NetworkBool> LightsAreOn => default;
 
+    [Networked, Capacity(MostGuards)] private NetworkArray<NetworkBool> Rest => default;
+    [Networked, Capacity(MostGuards)] private NetworkArray<NetworkBool> Sleep => default;
+    [Networked, Capacity(MostGuards)] private NetworkArray<NetworkBool> Chase => default;
+
     private GuardTeam team;
+    private WallWatch wallWatch;
+    private TunnelWatch tunnelWatch;
+    private NoiseAlarm alarm;
+    private ThoughtLine thoughts;
     private LastCatch lastCatch;
     // Everything that makes the guards think. It is off on the computer that only shows them.
     private MonoBehaviour[] thinkers = new MonoBehaviour[0];
     private float nextReportTime;
+    private float nextClueTime;
     private bool hadOther;
     private Vector3 lastPlace;
     // True while the guards of this computer were last told to think.
@@ -60,6 +69,25 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
     public bool IsInCell => IsThere && HostageAvatar.Other.IsInCell;
     public bool IsBehindTheWall => IsThere && HostageAvatar.Other.IsBehindTheWall;
 
+    public bool IsNoticedInTheTunnel => IsThere && HostageAvatar.Other.Acts.IsNoticedInTheTunnel;
+    public bool IsMovingStones => IsThere && HostageAvatar.Other.Acts.IsMovingStones;
+
+    public void TellThought(string words, float seconds)
+    {
+        ThoughtRpc(words, seconds);
+    }
+
+    public void TellClue(GuardBrain guard, GuardClue clue)
+    {
+        for (int i = 0; i < team.Guards.Count; i++)
+        {
+            if (team.Guards[i] == guard)
+            {
+                ClueRpc(i, clue);
+            }
+        }
+    }
+
     public void TellHeWasCaught(string reason)
     {
         YouWereCaughtRpc(reason);
@@ -76,6 +104,10 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
     {
         team = FindAnyObjectByType<GuardTeam>();
         lastCatch = FindAnyObjectByType<LastCatch>();
+        wallWatch = FindAnyObjectByType<WallWatch>();
+        tunnelWatch = FindAnyObjectByType<TunnelWatch>();
+        alarm = FindAnyObjectByType<NoiseAlarm>();
+        thoughts = FindAnyObjectByType<ThoughtLine>();
         team.Other = this;
         thinkers = FindThinkers();
         guardsThinkHere = true;
@@ -110,10 +142,7 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
             found.Add(guard.GetComponent<GuardPoses>());
         }
         found.AddRange(FindObjectsByType<CellRounds>(FindObjectsSortMode.None));
-        found.AddRange(FindObjectsByType<NoiseAlarm>(FindObjectsSortMode.None));
-        found.AddRange(FindObjectsByType<WallWatch>(FindObjectsSortMode.None));
-        found.AddRange(FindObjectsByType<TunnelWatch>(FindObjectsSortMode.None));
-        found.AddRange(FindObjectsByType<GuardHearing>(FindObjectsSortMode.None));
+        // The ears (WallWatch, TunnelWatch, GuardHearing, NoiseAlarm) stay on: here they hear the hostage of this computer.
         found.AddRange(FindObjectsByType<MissingThings>(FindObjectsSortMode.None));
         found.AddRange(FindObjectsByType<PowerRepair>(FindObjectsSortMode.None));
         // What the level itself turned off stays off, whoever thinks.
@@ -158,6 +187,9 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
             HeadTurns.Set(i, guard.Motor.HeadTurn);
             SightRanges.Set(i, guard.Eyes.Range);
             LightsAreOn.Set(i, guard.Eyes.Flashlight.enabled);
+            Rest.Set(i, guard.IsResting);
+            Sleep.Set(i, guard.IsAsleep);
+            Chase.Set(i, guard.IsChasing);
         }
         if (hadOther && !IsThere)
         {
@@ -190,6 +222,7 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
         body.rotation = Quaternion.Euler(0f, facing, 0f);
         guard.Motor.ShowHeadTurn(HeadTurns[number]);
         guard.Eyes.Flashlight.enabled = LightsAreOn[number];
+        guard.ShowFromFar(Rest[number], Sleep[number], Chase[number]);
 
         // His eyes look for the hostage of this computer, as far as he sees on the computer where he thinks.
         guard.Eyes.LookFromFar(guard.Plan, SightRanges[number]);
@@ -197,6 +230,11 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
         {
             nextReportTime = Time.time + secondsBetweenReports;
             SeenByGuardRpc(number);
+        }
+        else if (Time.time >= nextClueTime && !guard.IsAsleep && (guard.HalfSeesHero || team.HeroIsHeardBy(guard)))
+        {
+            nextClueTime = Time.time + secondsBetweenReports;
+            TellClue(guard, guard.HalfSeesHero ? GuardClue.HalfSeen : GuardClue.Steps);
         }
     }
 
@@ -207,6 +245,38 @@ public class SharedGuards : NetworkBehaviour, ISecondHostage, IStateAuthorityCha
     private void SeenByGuardRpc(int guardNumber)
     {
         team.OtherWasSeen(team.Guards[guardNumber]);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void ClueRpc(int guardNumber, GuardClue clue)
+    {
+        GuardBrain guard = team.Guards[guardNumber];
+        switch (clue)
+        {
+            case GuardClue.WorkInTheTunnel:
+                tunnelWatch.RunToTheOther(guard);
+                break;
+            case GuardClue.StonesInTheWall:
+                wallWatch.RunToTheOther(guard);
+                break;
+            case GuardClue.SeesWorkAtTheWall:
+                team.OtherWasSeenAtTheWall(guard);
+                break;
+            case GuardClue.FarNoise:
+                alarm.Come(guard, IsBehindTheWall ? tunnelWatch.PlaceToLook : Place);
+                break;
+            case GuardClue.HalfSeen:
+            case GuardClue.Steps:
+                guard.LookFor(Place, clue == GuardClue.HalfSeen);
+                break;
+        }
+    }
+
+    // Sent by the computer where the guards think: what the other hostage understands about a guard who came for him.
+    [Rpc(RpcSources.StateAuthority, RpcTargets.Proxies)]
+    private void ThoughtRpc(string words, float seconds)
+    {
+        thoughts.Show(words, seconds);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
