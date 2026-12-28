@@ -12,4 +12,10 @@ public static class CoopChoice
     /// that only his computer knows. The automatic tests use it.
     /// </summary>
     public static bool IsOffline { get; set; }
+
+    /// <summary>
+    /// True when the level for two starts without its waiting room: the night begins at once, also before a second hostage came.
+    /// The automatic tests use it.
+    /// </summary>
+    public static bool StartsAtOnce { get; set; }
 }

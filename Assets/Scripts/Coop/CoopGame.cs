@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Fusion;
 using UnityEngine;
 
@@ -17,6 +18,12 @@ public class CoopGame : MonoBehaviour
     [Tooltip("Two hostages in a room")]
     [SerializeField] private int playersInRoom = 2;
 
+    [Tooltip("The name of every room starts with this, and then comes its number")]
+    [SerializeField] private string roomName = "night-";
+
+    [Tooltip("How many rooms he tries, when the first ones are full, before he gives up")]
+    [SerializeField] private int mostRooms = 20;
+
     [Header("What the player reads")]
     [SerializeField] private float messageSeconds = 6f;
     [SerializeField] private string wordsWhenLooking = "Looking for the other hostage...";
@@ -35,6 +42,9 @@ public class CoopGame : MonoBehaviour
     /// <summary>True when this player is in a room.</summary>
     public bool IsConnected => runner != null && runner.IsRunning;
 
+    /// <summary>How many hostages a full room has.</summary>
+    public int PlayersInRoom => playersInRoom;
+
     /// <summary>How many hostages are in the room now, with this one. 0 while he is not in a room.</summary>
     public int PlayersNow { get; private set; }
 
@@ -42,21 +52,26 @@ public class CoopGame : MonoBehaviour
     {
         thoughts = FindAnyObjectByType<ThoughtLine>();
         Say(wordsWhenLooking);
+        await Join();
+    }
 
-        // The runner is Fusion's object for one player in one room. It gets its own object, so it can be removed with the room.
-        runner = new GameObject("Network Runner").AddComponent<NetworkRunner>();
-        // With no room name Fusion puts the player in any room that still has a place, or opens a new one.
-        StartGameResult result = await runner.StartGame(new StartGameArgs
+    /// <summary>
+    /// The rooms have fixed names, and every player tries them in the same order, until one of them has a place for him.
+    /// The server opens a room for the first who asks for its name and puts the second in it, also when both ask at the very same moment.
+    /// </summary>
+    private async Task Join()
+    {
+        StartGameResult result = null;
+        for (int number = 1; number <= mostRooms && (result == null || result.ShutdownReason == ShutdownReason.GameIsFull); number++)
         {
-            GameMode = CoopChoice.IsOffline ? GameMode.Single : GameMode.Shared,
-            PlayerCount = playersInRoom,
-        });
-        IsLooking = false;
-        // The level may have been left while the room was being joined.
-        if (this == null)
-        {
-            return;
+            result = await Enter(roomName + number);
+            // The level may have been left while the room was being joined.
+            if (this == null)
+            {
+                return;
+            }
         }
+        IsLooking = false;
         if (!result.Ok)
         {
             Debug.LogWarning($"The room was not joined: {result.ShutdownReason} {result.ErrorMessage}");
@@ -71,6 +86,18 @@ public class CoopGame : MonoBehaviour
         {
             runner.Spawn(sharedDayPrefab);
         }
+    }
+
+    private Task<StartGameResult> Enter(string room)
+    {
+        // The runner is Fusion's object for one player in one room. It gets its own object, so it can be removed with the room.
+        runner = new GameObject("Network Runner").AddComponent<NetworkRunner>();
+        return runner.StartGame(new StartGameArgs
+        {
+            GameMode = CoopChoice.IsOffline ? GameMode.Single : GameMode.Shared,
+            SessionName = room,
+            PlayerCount = playersInRoom,
+        });
     }
 
     private void Update()

@@ -20,6 +20,7 @@ public class CoopStartTests : DayTests
     {
         CoopChoice.IsOn = false;
         CoopChoice.IsOffline = false;
+        CoopChoice.StartsAtOnce = false;
         LogAssert.ignoreFailingMessages = false;
     }
 
@@ -27,6 +28,8 @@ public class CoopStartTests : DayTests
     private IEnumerator WakeUpInARoomOfMyOwn()
     {
         CoopChoice.IsOn = true;
+        // These tests are about the night itself, and not about the waiting room before it.
+        CoopChoice.StartsAtOnce = true;
         CoopChoice.IsOffline = true;
         yield return WakeUpIn(GameFiles.Hard);
         float limit = Time.time + WakeUpLimitSeconds;
@@ -139,6 +142,8 @@ public class CoopStartTests : DayTests
     public IEnumerator ALevelForTwoLooksForTheOtherHostage()
     {
         CoopChoice.IsOn = true;
+        // These tests are about the night itself, and not about the waiting room before it.
+        CoopChoice.StartsAtOnce = true;
         // Without the internet Fusion writes errors of its own. The level must go on alone all the same.
         LogAssert.ignoreFailingMessages = true;
         yield return WakeUpIn(GameFiles.Hard);
