@@ -18,6 +18,12 @@ public class CoopGame : MonoBehaviour
     [Tooltip("Two hostages in a room")]
     [SerializeField] private int playersInRoom = 2;
 
+    [Tooltip("The name of every room starts with this, and then comes its number")]
+    [SerializeField] private string roomName = "night-";
+
+    [Tooltip("How many rooms he tries, when the first ones are full, before he gives up")]
+    [SerializeField] private int mostRooms = 20;
+
     [Header("What the player reads")]
     [SerializeField] private float messageSeconds = 6f;
     [SerializeField] private string wordsWhenLooking = "Looking for the other hostage...";
@@ -50,43 +56,22 @@ public class CoopGame : MonoBehaviour
     }
 
     /// <summary>
-    /// This player is alone in his room: he leaves it and looks for a room again. When two players come at the very same moment
-    /// each of them opens a room of his own, and without this they would wait for each other forever.
+    /// The rooms have fixed names, and every player tries them in the same order, until one of them has a place for him.
+    /// The server opens a room for the first who asks for its name and puts the second in it, also when both ask at the very same moment.
     /// </summary>
-    public async void LookAgain()
-    {
-        if (IsLooking || CoopChoice.IsOffline || PlayersNow >= playersInRoom)
-        {
-            return;
-        }
-        IsLooking = true;
-        if (runner != null)
-        {
-            await runner.Shutdown();
-        }
-        // The level may have been left meanwhile.
-        if (this != null)
-        {
-            await Join();
-        }
-    }
-
     private async Task Join()
     {
-        // The runner is Fusion's object for one player in one room. It gets its own object, so it can be removed with the room.
-        runner = new GameObject("Network Runner").AddComponent<NetworkRunner>();
-        // With no room name Fusion puts the player in any room that still has a place, or opens a new one.
-        StartGameResult result = await runner.StartGame(new StartGameArgs
+        StartGameResult result = null;
+        for (int number = 1; number <= mostRooms && (result == null || result.ShutdownReason == ShutdownReason.GameIsFull); number++)
         {
-            GameMode = CoopChoice.IsOffline ? GameMode.Single : GameMode.Shared,
-            PlayerCount = playersInRoom,
-        });
-        IsLooking = false;
-        // The level may have been left while the room was being joined.
-        if (this == null)
-        {
-            return;
+            result = await Enter(roomName + number);
+            // The level may have been left while the room was being joined.
+            if (this == null)
+            {
+                return;
+            }
         }
+        IsLooking = false;
         if (!result.Ok)
         {
             Debug.LogWarning($"The room was not joined: {result.ShutdownReason} {result.ErrorMessage}");
@@ -103,13 +88,24 @@ public class CoopGame : MonoBehaviour
         }
     }
 
+    private Task<StartGameResult> Enter(string room)
+    {
+        // The runner is Fusion's object for one player in one room. It gets its own object, so it can be removed with the room.
+        runner = new GameObject("Network Runner").AddComponent<NetworkRunner>();
+        return runner.StartGame(new StartGameArgs
+        {
+            GameMode = CoopChoice.IsOffline ? GameMode.Single : GameMode.Shared,
+            SessionName = room,
+            PlayerCount = playersInRoom,
+        });
+    }
+
     private void Update()
     {
         // 0 when the room is gone, also when the internet was lost in the middle: then he is told, and goes on alone.
         PlayersNow = IsConnected ? CountPlayers() : 0;
         GameTime.WorldGoesOn = PlayersNow >= playersInRoom;
-        // While he goes from one room to another nobody left him, so there is nothing to say.
-        if (!IsLooking && PlayersNow != playersSeen)
+        if (PlayersNow != playersSeen)
         {
             Say(PlayersNow >= playersInRoom ? wordsWhenTogether : playersSeen == 0 ? wordsWhenAlone : wordsWhenHeLeft);
             playersSeen = PlayersNow;
