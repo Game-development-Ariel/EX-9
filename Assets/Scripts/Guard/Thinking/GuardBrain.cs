@@ -61,12 +61,12 @@ public class GuardBrain : MonoBehaviour
     public float Sitting { get; private set; }
 
     /// <summary>True when he sits or lies down. His flashlight is off, and he still sees, but not far.</summary>
-    public bool IsResting => shownResting || Sitting > CountsAsSeated;
+    public bool IsResting => isShownFromFar ? shownResting : Sitting > CountsAsSeated;
 
     /// <summary>True when he sleeps: he sees and hears nothing. Only a loud noise wakes him.</summary>
-    public bool IsAsleep => shownAsleep || (IsResting && Activity != null && Activity.pose == GuardPose.Sleep);
+    public bool IsAsleep => isShownFromFar ? shownAsleep : IsResting && Activity != null && Activity.pose == GuardPose.Sleep;
 
-    public bool IsChasing => shownChasing || state is ChaseState;
+    public bool IsChasing => isShownFromFar ? shownChasing : state is ChaseState;
 
     /// <summary>True when something was wrong and he goes to look.</summary>
     public bool IsSearching => state is SearchState;
@@ -112,7 +112,8 @@ public class GuardBrain : MonoBehaviour
         }
     }
 
-    // What he does on the other computer, when he only is shown here.
+    // True while he thinks on the other computer. What he did here before that is old, and only what he does there counts.
+    private bool isShownFromFar;
     private bool shownResting;
     private bool shownAsleep;
     private bool shownChasing;
@@ -332,7 +333,7 @@ public class GuardBrain : MonoBehaviour
     /// </summary>
     public void StartThinkingHere()
     {
-        ShowFromFar(false, false, false);
+        isShownFromFar = false;
         WakeUp();
         BackToRoutine();
     }
@@ -340,6 +341,7 @@ public class GuardBrain : MonoBehaviour
     /// <summary>When two play and he thinks on the other computer: what he does there, so his ears here are open only when they should be.</summary>
     public void ShowFromFar(bool rests, bool sleeps, bool chases)
     {
+        isShownFromFar = true;
         shownResting = rests;
         shownAsleep = sleeps;
         shownChasing = chases;

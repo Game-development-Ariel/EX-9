@@ -620,7 +620,7 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
 
 * [CoopRulesTests](Assets/Tests/EditMode/CoopRulesTests.cs): 11 בדיקות יחידה של הכללים.
 * [CoopGuardsTests](Assets/Tests/PlayMode/CoopGuardsTests.cs): בסצנה האמיתית של הלילה, עם חטוף שני מדומה ([FakeSecondHostage](Assets/Tests/PlayMode/FakeSecondHostage.cs)) ובלי רשת: שומר שראה את החטוף השני תופס אותו ולא את הגיבור, בדיקת תא שמוצאת רק אחד שולחת את השומר אחרי השני, ומצלמה במחשב המציג מדווחת למחשב החושב. שומר יכול לאבד את החטוף השני ואז מחפש בתא, ומי שחיפש אותו מפסיק כששומר אחר תפס אותו.
-* [GuardsNoticeBothTests](Assets/Tests/PlayMode/GuardsNoticeBothTests.cs): השומרים שמים לב לשני כמו לראשון: מי שעדיין מזיז אבנים או חופר כשהשומר מגיע נתפס, מי שהפסיק בזמן ניצל, ובמחשב המציג השומר רק מדווח ולא זז.
+* [GuardsNoticeBothTests](Assets/Tests/PlayMode/GuardsNoticeBothTests.cs): השומרים שמים לב לשני כמו לראשון: מי שעדיין מזיז אבנים או חופר כשהשומר מגיע נתפס, מי שהפסיק בזמן ניצל, ובמחשב המציג השומר רק מדווח ולא זז. גם שומר שישן ברגע שהשניים נפגשו שם לב אחרי שהתעורר.
 * [SharedActionsTests](Assets/Tests/PlayMode/SharedActionsTests.cs): הדלת, הפתח והאדמה עוקבים אחרי השני, מטר שחופרים ביחד נספר פעם אחת, מי שבמנהרה כשהפתח נסגר יכול לצאת, שומר שתפס את השני סוגר את הפתח, והגוף של מי שחופר נכנס מתחת לתקרה של המנהרה.
 * [JointedLimbTests](Assets/Tests/EditMode/JointedLimbTests.cs): 4 בדיקות יחידה של הזרוע והמרפק.
 * [CoopStartTests](Assets/Tests/PlayMode/CoopStartTests.cs): חדר שרק המחשב הזה מכיר (`GameMode.Single`): החטוף נוצר ועוקב אחרי הגיבור, מי שחופר לבד איטי יותר, האדמה עוקבת אחרי המטרים של השני, ובוט משחק את הלילה לשניים עד הסוף כשהוא לבד בחדר. גם: החדר נסגר באמצע והמשחק ממשיך לשחקן אחד, ו"שמע ישראל" נאמר רק במחשב אחד.
