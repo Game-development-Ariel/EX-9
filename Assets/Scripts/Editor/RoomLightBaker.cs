@@ -83,6 +83,30 @@ public static class RoomLightBaker
     }
 
     /// <summary>
+    /// Prepares someone who walks and comes from a prefab, and not from the scene of a level: the hostage of the other player.
+    /// His shapes are saved at meshesPath. The lamps of the level are given to him when he appears in it (LitByRoom.WalkIn).
+    /// </summary>
+    public static LitByRoom PrepareWhoWalks(GameObject walker, string meshesPath)
+    {
+        AssetDatabase.DeleteAsset(meshesPath);
+        var file = new Mesh { name = walker.name };
+        AssetDatabase.CreateAsset(file, meshesPath);
+        var darkShapes = new Dictionary<Mesh, Mesh>();
+        foreach (MeshRenderer part in walker.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (IsLitLikeAWall(part))
+            {
+                MeshFilter filter = part.GetComponent<MeshFilter>();
+                filter.sharedMesh = Dark(filter.sharedMesh, darkShapes, file);
+                part.renderingLayerMask = WalkerLayers;
+            }
+        }
+        LitByRoom lit = walker.AddComponent<LitByRoom>();
+        lit.enabled = false;
+        return lit;
+    }
+
+    /// <summary>
     /// The same shape with no light of lamps in its corners, one for everything that has this shape. It has to say so:
     /// in a shape that doesn't keep this light at all, Unity gives the material other numbers in its place.
     /// </summary>

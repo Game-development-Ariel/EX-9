@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 803964452701736312}
   - component: {fileID: 7189413611347141251}
   - component: {fileID: 6259531914126736242}
+  - component: {fileID: 7059261790632023067}
   m_Layer: 0
   m_Name: Shared Day
   m_TagString: Untagged
@@ -58,6 +59,7 @@ MonoBehaviour:
   - {fileID: 803964452701736312}
   - {fileID: 7189413611347141251}
   - {fileID: 6259531914126736242}
+  - {fileID: 7059261790632023067}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &7682791829292058355
 MonoBehaviour:
@@ -117,3 +119,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab7e906e6335c4e45bedbfff02b27e09, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightInTheTunnel::SharedCellCheck
+--- !u!114 &7059261790632023067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1263678119204530977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7f5d845ba4a344a3b9b1563293b899f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightInTheTunnel::SharedCell
+  playerCaught: {fileID: 11400000, guid: 936e3da3f13fc1a4fbb3746c0c91eb72, type: 2}
+  thoughtWhenClosed: They found the shaft and closed it with stones.
+  thoughtSeconds: 5
+  secondsOfTheCatch: 9
+  quietSeconds: 1.5

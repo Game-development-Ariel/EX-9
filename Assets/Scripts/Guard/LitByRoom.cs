@@ -24,6 +24,13 @@ public class LitByRoom : MonoBehaviour
         parts = GetComponentsInChildren<Renderer>(true);
     }
 
+    /// <summary>He came into this level while it runs: from now on its lamps light him.</summary>
+    public void WalkIn(RoomLights level)
+    {
+        rooms = level;
+        enabled = level != null;
+    }
+
     private void LateUpdate()
     {
         Vector3 place = transform.position + Vector3.up * middle;

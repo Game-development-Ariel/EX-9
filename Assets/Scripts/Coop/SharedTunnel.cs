@@ -2,7 +2,8 @@ using Fusion;
 using UnityEngine;
 
 /// <summary>
-/// One tunnel for two hostages. A meter that one of them digs is gone for both, and meters that fall in are back for both.
+/// One tunnel for two hostages. The earth goes back for both with every stroke of one of them, a meter that one of them digs is gone for both,
+/// and meters that fall in are back for both.
 /// Whoever digs while the other is beside him in the tunnel digs fast, and whoever digs alone is slower.
 /// </summary>
 public class SharedTunnel : NetworkBehaviour
@@ -21,6 +22,7 @@ public class SharedTunnel : NetworkBehaviour
     [Networked] private int MetersNow { get; set; }
 
     private DigSite site;
+    private float lastStroke;
 
     /// <summary>How many times longer a meter takes for a hostage who digs alone. The tests change it.</summary>
     public float TimesLongerAlone
@@ -51,6 +53,7 @@ public class SharedTunnel : NetworkBehaviour
             site.DugByHand -= TellMeterDug;
             site.FreshMetersLost -= TellMetersLost;
             site.WorkTimes = 1f;
+            site.OtherFinishes = false;
         }
     }
 
@@ -68,6 +71,34 @@ public class SharedTunnel : NetworkBehaviour
         {
             // One meter "takes 1" together, so the result is how many times longer it takes now.
             site.WorkTimes = CoopRules.DigSeconds(1f, OtherIsBeside ? Together : Alone, timesLongerAlone);
+            FollowTheEarth();
+        }
+    }
+
+    /// <summary>The meter the other one digs now is half dug here too, and its face goes back when his spade hits.</summary>
+    private void FollowTheEarth()
+    {
+        float stroke = SpadeStroke.PartAt(Time.time);
+        bool hasHit = SpadeStroke.Landed(lastStroke, stroke);
+        lastStroke = stroke;
+
+        HostageAvatar other = HostageAvatar.Other;
+        EarthBlock block = site.CurrentBlock;
+        bool isSameMeter = other != null && block != null && other.Acts.MetersDug == site.MetersDug;
+        bool otherDigsIt = isSameMeter && other.Acts.IsDigging;
+        // When both dig it, the one who came to the room first finishes it for both.
+        site.OtherFinishes = otherDigsIt && other.Object.StateAuthority.PlayerId < Runner.LocalPlayer.PlayerId;
+        if (!isSameMeter)
+        {
+            return;
+        }
+        float before = block.Dig.Progress;
+        block.Dig.FollowProgress(other.Acts.DigPart);
+        bool hasNewPart = block.Dig.Progress > before;
+        // A part he dug before this player came is seen at once.
+        if (otherDigsIt ? hasHit : hasNewPart)
+        {
+            block.ShowDug(block.Dig.Progress);
         }
     }
 
@@ -85,7 +116,7 @@ public class SharedTunnel : NetworkBehaviour
 
     private void TellMeterDug()
     {
-        MeterDugRpc(Runner.LocalPlayer);
+        MeterDugRpc(Runner.LocalPlayer, site.MetersDug);
     }
 
     private void TellMetersLost(int meters)
@@ -95,11 +126,12 @@ public class SharedTunnel : NetworkBehaviour
 
     // Sent to everyone. The player who sent it already has the change, so he skips it.
     [Rpc(RpcSources.All, RpcTargets.All)]
-    private void MeterDugRpc(PlayerRef by)
+    private void MeterDugRpc(PlayerRef by, int metersThere)
     {
         if (by != Runner.LocalPlayer)
         {
-            site.FollowMeters(site.MetersDug + 1);
+            // When both finished the same meter at the same moment, it is one meter and not two.
+            site.FollowMeters(Mathf.Max(site.MetersDug, metersThere));
         }
     }
 

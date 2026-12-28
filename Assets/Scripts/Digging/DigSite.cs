@@ -65,6 +65,12 @@ public class DigSite : MonoBehaviour
     /// </summary>
     public float WorkTimes { get; set; } = 1f;
 
+    /// <summary>
+    /// When two dig the same meter together, one of them finishes it for both, so it doesn't count twice.
+    /// True here means that it is the other one.
+    /// </summary>
+    public bool OtherFinishes { get; set; }
+
     /// <summary>True when the last block, the root, is behind him.</summary>
     public bool RootIsBroken => MetersDug == blocks.Length && blocks[blocks.Length - 1].IsRoot;
 
@@ -219,6 +225,7 @@ public class DigSite : MonoBehaviour
         float seconds = secondsPerMeter * HopeStates.WorkTime(HopeStates.Of(hope.Current)) * WorkTimes;
         bool isSlow = !lamp.IsLit && !block.IsRoot;
         block.Dig.HoldSeconds = block.IsRoot ? secondsForRoot : isSlow ? seconds * timesLongerInTheDark : seconds;
+        block.Dig.IsFinishedByOther = OtherFinishes;
         block.Dig.Prompt = isSlow ? promptInTheDark : promptsWithLight[MetersDug];
 
         bool stoneInTheWay = block.StoneIsInTheWay;

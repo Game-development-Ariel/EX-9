@@ -43,7 +43,7 @@ Material:
     - _Opacity: 1
     - _Smoothness: 0.1
     m_Colors:
-    - _BaseColor: {r: 0.804665, g: 0.7020969, b: 0.612501, a: 1}
+    - _BaseColor: {r: 0.634878, g: 0.5142316, b: 0.422277, a: 1}
     - _RoomLight: {r: 0, g: 0, b: 0, a: 0}
     - _WeakRoomLight: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []

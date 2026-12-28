@@ -15,6 +15,14 @@ public class HostageAvatar : NetworkBehaviour
     [Tooltip("The light of his lamp, as the other player sees it")]
     [SerializeField] private Light lampLight;
 
+    [Tooltip("What he does with his hands and his body, beside where he is")]
+    [SerializeField] private HostageActs acts;
+
+    [SerializeField] private HostageSounds sounds;
+
+    [Tooltip("The lamps of the rooms light his body with it")]
+    [SerializeField] private LitByRoom roomLight;
+
     [Header("A knock on the wall, to warn the other hostage")]
     [SerializeField] private InputAction knockAction = new InputAction(type: InputActionType.Button);
 
@@ -38,6 +46,12 @@ public class HostageAvatar : NetworkBehaviour
 
     /// <summary>True while he is behind the wall of the cell: in the shaft or in the tunnel he digs.</summary>
     [Networked] public NetworkBool IsBehindTheWall { get; set; }
+
+    /// <summary>What he does now.</summary>
+    public HostageActs Acts => acts;
+
+    /// <summary>What is heard from where he stands.</summary>
+    public HostageSounds Sounds => sounds;
 
     // The hero of this player's scene, his lamp and his cell. Only the owner uses them.
     private Transform hero;
@@ -87,6 +101,7 @@ public class HostageAvatar : NetworkBehaviour
         else
         {
             Other = this;
+            roomLight.WalkIn(FindAnyObjectByType<RoomLights>());
         }
     }
 
