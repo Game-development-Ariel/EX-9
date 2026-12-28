@@ -27,6 +27,12 @@ public class HostageActs : NetworkBehaviour
     /// <summary>The part of the stones in the wall that he moved, from 0 to 1. 0 when nothing closes the way.</summary>
     [Networked] public float StonesPart { get; private set; }
 
+    /// <summary>True while his work or his lamp gives him away to a guard who is close to the tunnel.</summary>
+    [Networked] public NetworkBool IsNoticedInTheTunnel { get; private set; }
+
+    /// <summary>True while he moves the stones in the wall.</summary>
+    public bool IsMovingStones => Work == HostageWork.MovesStones;
+
     /// <summary>True while he digs the earth right now.</summary>
     public bool IsDigging => Work == HostageWork.DigsEarth;
 
@@ -37,6 +43,7 @@ public class HostageActs : NetworkBehaviour
     private HeadBob head;
     private DigSite site;
     private HiddenWay way;
+    private GuardHearing hearing;
     private float reachesUntil;
 
     public override void Spawned()
@@ -57,6 +64,7 @@ public class HostageActs : NetworkBehaviour
         head = FindAnyObjectByType<HeadBob>();
         site = FindAnyObjectByType<DigSite>();
         way = FindAnyObjectByType<HiddenWay>();
+        hearing = FindAnyObjectByType<GuardHearing>();
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
@@ -81,6 +89,7 @@ public class HostageActs : NetworkBehaviour
         MetersDug = site.MetersDug;
         DigPart = site.CurrentBlock != null ? site.CurrentBlock.Dig.Progress : 0f;
         StonesPart = way.StonesToMove.Progress;
+        IsNoticedInTheTunnel = hearing.GivesHimAway;
     }
 
     // Fusion calls this every frame, on both computers.

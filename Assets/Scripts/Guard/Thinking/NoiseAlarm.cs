@@ -68,7 +68,10 @@ public class NoiseAlarm : MonoBehaviour
             if (IsClose(guard, place))
             {
                 secondsToNextCall = secondsBetweenCalls;
-                guard.Search(place, false, guard.Worry > guard.Plan.worryThatMakesHimRun);
+                if (!team.IsToldElsewhere(guard, GuardClue.FarNoise))
+                {
+                    Come(guard, place);
+                }
                 return;
             }
         }
@@ -88,6 +91,12 @@ public class NoiseAlarm : MonoBehaviour
         guard.BeWorriedAtLeast(1f);
         guard.Send(errand, done);
         return true;
+    }
+
+    /// <summary>This guard heard long work at this place, and comes to look.</summary>
+    public void Come(GuardBrain guard, Vector3 place)
+    {
+        guard.Search(place, false, guard.Worry > guard.Plan.worryThatMakesHimRun);
     }
 
     private bool IsClose(GuardBrain guard, Vector3 place)

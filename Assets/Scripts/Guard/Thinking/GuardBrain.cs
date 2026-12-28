@@ -61,12 +61,12 @@ public class GuardBrain : MonoBehaviour
     public float Sitting { get; private set; }
 
     /// <summary>True when he sits or lies down. His flashlight is off, and he still sees, but not far.</summary>
-    public bool IsResting => Sitting > CountsAsSeated;
+    public bool IsResting => shownResting || Sitting > CountsAsSeated;
 
     /// <summary>True when he sleeps: he sees and hears nothing. Only a loud noise wakes him.</summary>
-    public bool IsAsleep => IsResting && Activity != null && Activity.pose == GuardPose.Sleep;
+    public bool IsAsleep => shownAsleep || (IsResting && Activity != null && Activity.pose == GuardPose.Sleep);
 
-    public bool IsChasing => state is ChaseState;
+    public bool IsChasing => shownChasing || state is ChaseState;
 
     /// <summary>True when something was wrong and he goes to look.</summary>
     public bool IsSearching => state is SearchState;
@@ -111,6 +111,11 @@ public class GuardBrain : MonoBehaviour
             return toHero.magnitude;
         }
     }
+
+    // What he does on the other computer, when he only is shown here.
+    private bool shownResting;
+    private bool shownAsleep;
+    private bool shownChasing;
 
     private bool HasSeatNow => IsAtActivity && Activity.HasSeat && !IsStanding;
 
@@ -203,6 +208,18 @@ public class GuardBrain : MonoBehaviour
         }
     }
 
+    /// <summary>True when he sees a shadow and is not sure yet.</summary>
+    public bool HalfSeesHero => Eyes.SeesHero && Eyes.Exposure > plan.comesToLookAt;
+
+    /// <summary>He heard steps of the second hostage, or half saw him, when two play. He goes to look, if he has nothing better to do.</summary>
+    public void LookFor(Vector3 place, bool sawSomeone)
+    {
+        if (IsInRoutine && !IsAsleep)
+        {
+            GoLook(place, sawSomeone ? plan.worryFromShadow : plan.worryFromSteps, sawSomeone, false);
+        }
+    }
+
     /// <summary>What his eyes and ears tell him in this moment.</summary>
     private void Notice()
     {
@@ -218,7 +235,7 @@ public class GuardBrain : MonoBehaviour
         {
             return;
         }
-        else if (Eyes.SeesHero && Eyes.Exposure > plan.comesToLookAt)
+        else if (HalfSeesHero)
         {
             Search(team.HeroPlace, true, false);
         }
@@ -315,8 +332,17 @@ public class GuardBrain : MonoBehaviour
     /// </summary>
     public void StartThinkingHere()
     {
+        ShowFromFar(false, false, false);
         WakeUp();
         BackToRoutine();
+    }
+
+    /// <summary>When two play and he thinks on the other computer: what he does there, so his ears here are open only when they should be.</summary>
+    public void ShowFromFar(bool rests, bool sleeps, bool chases)
+    {
+        shownResting = rests;
+        shownAsleep = sleeps;
+        shownChasing = chases;
     }
 
     /// <summary>What he was sent to do is done. First he is free again, because what happens next may send him somewhere else.</summary>

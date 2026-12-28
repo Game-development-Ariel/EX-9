@@ -87,6 +87,23 @@ public class GuardTeam : MonoBehaviour
     public Vector3 HeroPlace => hero.transform.position;
     public bool HeroIsBehindTheWall => cell.HeroIsBehindTheWall;
 
+    /// <summary>True when the guards think on the other computer, and here they are only shown.</summary>
+    public bool GuardsThinkElsewhere => Other != null && Other.GuardsThinkElsewhere;
+
+    /// <summary>
+    /// What a guard notices here about the hero, when the guards think on the other computer, is told there,
+    /// and true is the answer. Otherwise the guard who noticed acts here.
+    /// </summary>
+    public bool IsToldElsewhere(GuardBrain guard, GuardClue clue)
+    {
+        if (!GuardsThinkElsewhere)
+        {
+            return false;
+        }
+        Other.TellClue(guard, clue);
+        return true;
+    }
+
     /// <summary>True for the guard who runs after the second hostage.</summary>
     public bool ChasesTheOther(GuardBrain guard)
     {
@@ -238,7 +255,7 @@ public class GuardTeam : MonoBehaviour
     /// <summary>A camera saw the hero. It can't catch him, so the closest guard who can runs to the cell.</summary>
     public void CameraSawHero()
     {
-        if (Other != null && Other.GuardsThinkElsewhere)
+        if (GuardsThinkElsewhere)
         {
             // The guards think on the other computer: they are told there, and one of them comes for this hostage.
             thoughts.Show(thoughtWhenOnlyCameraSaw, thoughtSeconds);
@@ -301,8 +318,11 @@ public class GuardTeam : MonoBehaviour
 
     // ---------------------------------------------------------------- the second hostage, when two play
 
+    /// <summary>True while a second hostage plays.</summary>
+    public bool HasOther => Other != null && Other.IsThere;
+
     /// <summary>True when a second hostage plays and he is not in the cell.</summary>
-    private bool OtherIsMissing => Other != null && Other.IsThere && !Other.IsInCell;
+    private bool OtherIsMissing => HasOther && !Other.IsInCell;
 
     /// <summary>
     /// A guard is sure that he saw the second hostage outside. He runs after him, and can lose him, exactly as with the hero.
@@ -315,7 +335,7 @@ public class GuardTeam : MonoBehaviour
     /// <summary>Only one guard runs after the second hostage at a time.</summary>
     private void ChaseOther(GuardBrain guard, bool knowsWhereHeIs)
     {
-        if (chasesOther != null || guard.IsChasing || Other == null || !Other.IsThere)
+        if (chasesOther != null || guard.IsChasing || !HasOther)
         {
             return;
         }
@@ -325,6 +345,49 @@ public class GuardTeam : MonoBehaviour
         foreach (GuardBrain other in guards)
         {
             other.BeWorriedAtLeast(other.Plan.worryOfTheOthers);
+        }
+    }
+
+    /// <summary>A guard saw what the second hostage does to the wall. He knows who it is, and runs at him.</summary>
+    public void OtherWasSeenAtTheWall(GuardBrain guard)
+    {
+        ChaseOther(guard, true);
+    }
+
+    /// <summary>The guard who came because of the second hostage has him. {0} in the reason is the guard's name.</summary>
+    public void CatchOther(GuardBrain guard, string reason)
+    {
+        if (chasesOther != null && chasesOther != guard)
+        {
+            chasesOther.BackToRoutine();
+        }
+        chasesOther = guard;
+        Catch(guard, reason);
+    }
+
+    /// <summary>The guard has the hostage he came for: the second one, or the hero. If the second one left the room there is nobody to take.</summary>
+    public void CatchWhoever(bool isAboutOther, GuardBrain guard, string reason)
+    {
+        if (!isAboutOther)
+        {
+            Catch(guard, reason);
+        }
+        else if (HasOther)
+        {
+            CatchOther(guard, reason);
+        }
+    }
+
+    /// <summary>As Tell, to the hostage this guard came for: the second one, or the hero.</summary>
+    public void TellWhoever(bool isAboutOther, GuardBrain guard, string words, float seconds)
+    {
+        if (!isAboutOther)
+        {
+            Tell(guard, words, seconds);
+        }
+        else if (HasOther)
+        {
+            Other.TellThought(string.Format(words, guard.Character.name), seconds);
         }
     }
 

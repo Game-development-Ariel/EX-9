@@ -21,6 +21,18 @@ public interface ISecondHostage
     /// <summary>True while he is behind the wall of the cell: in the shaft or in the tunnel.</summary>
     bool IsBehindTheWall { get; }
 
+    /// <summary>True while his work or his lamp gives him away in the tunnel.</summary>
+    bool IsNoticedInTheTunnel { get; }
+
+    /// <summary>True while he moves the stones in the wall of the cell.</summary>
+    bool IsMovingStones { get; }
+
+    /// <summary>A guard who is busy because of him: the second hostage is told what he understands about it.</summary>
+    void TellThought(string words, float seconds);
+
+    /// <summary>A guard who is only shown here noticed the hostage of this computer: the computer where he thinks is told.</summary>
+    void TellClue(GuardBrain guard, GuardClue clue);
+
     /// <summary>A guard of this computer has the second hostage. He is told, with the reason.</summary>
     void TellHeWasCaught(string reason);
 
