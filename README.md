@@ -10,7 +10,7 @@
 
 מטלה 7 המשיכה את [מטלה 6](https://github.com/Game-development-Ariel/ex6), שבה נבנו תהליך הפתיחה, שלב הלימוד והמפות של שלוש הרמות. במטלה 7 נבנה המשחק עצמו בתוך הרמות (משימות, תקווה, חפירה, הפצצות, בדיקת התא והסוף), ותוקנו התקלות שהתגלו.
 
-* **לשחק בדפדפן:** הקישור ל-itch.io יתווסף כאן אחרי ההעלאה. המשחק ליחיד ממטלה 8: https://game-dev-ariel.itch.io/ex8-light-in-the-tunnel
+* **לשחק בדפדפן, לבד או עם חבר (מטלה 9):** https://game-dev-ariel.itch.io/ex9-light-in-the-tunnel . המשחק ליחיד ממטלה 8: https://game-dev-ariel.itch.io/ex8-light-in-the-tunnel
 * מסמך העיצוב של המשחק: [dramatic-elements.md](https://github.com/Game-development-Ariel/ex5/blob/main/dramatic-elements.md)
 * הרכיבים הרשמיים (מטלה 4), עם חוויית השחקן והגבולות: [docs/formal-elements.md](docs/formal-elements.md)
 * שאלות ה-playtest, המדידות של הבוטים והתשובות (חלקים ב ו-ג): [docs/playtest-questions.md](docs/playtest-questions.md)
@@ -552,6 +552,10 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
    * **Go on alone** מתחיל את הלילה לבד. החטוף השני עדיין יכול להצטרף אחר כך.
    * **Back to the menu** או Esc חוזרים לתפריט הראשי.
 3. המקשים הם כמו במשחק ליחיד, ועוד אחד: **K** היא דפיקה על הקיר, כדי להזהיר את השני.
+
+| מחכים בחדר ההמתנה | השני מצטרף | משחקים ביחד |
+|---|---|---|
+| ![חדר ההמתנה: אור אחד דולק והשני עוד חלש](docs/images/coop-waiting.png) | ![השני הגיע: שני האורות דולקים](docs/images/coop-joined.png) | ![החטוף השני פתח את הדלת ועומד במסדרון](docs/images/coop-together.png) |
 
 בלי אינטרנט, או אם אין חדר, הרמה ממשיכה לשחקן אחד. גם אם החיבור נופל באמצע ממשיכים לבד, והשומרים חוזרים לחשוב במחשב הזה.
 
