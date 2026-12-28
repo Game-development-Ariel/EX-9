@@ -303,7 +303,7 @@ MonoBehaviour:
     m_Name: 
     m_Type: 1
     m_ExpectedControlType: 
-    m_Id: 69dc5a80-6135-44c5-8baa-638c3accf64a
+    m_Id: 64b19cc7-04a2-404e-a449-ff69cc877d4a
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []
@@ -317,6 +317,8 @@ MonoBehaviour:
   fadeSeconds: 1.5
   secondsPerDot: 0.6
   mostDots: 3
+  shortestWait: 5
+  longestWait: 12
   weakLight: 0.12
   fullLight: 1
   lightRate: 1.5

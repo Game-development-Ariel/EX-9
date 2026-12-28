@@ -46,6 +46,11 @@ public class WaitingRoom : MonoBehaviour
     [SerializeField] private float secondsPerDot = 0.6f;
     [SerializeField] private int mostDots = 3;
 
+    [Header("Looking again, in seconds")]
+    [Tooltip("Whoever waits alone looks for another room after a time between these two. It is not the same time for two players, so they don't leave their rooms together")]
+    [SerializeField] private float shortestWait = 5f;
+    [SerializeField] private float longestWait = 12f;
+
     [Header("The light of the other hostage")]
     [Range(0f, 1f)]
     [SerializeField] private float weakLight = 0.12f;
@@ -59,6 +64,7 @@ public class WaitingRoom : MonoBehaviour
     private bool isLeaving;
     private bool otherIsHere;
     private float secondsUntilFade;
+    private float looksAgainAt;
 
     /// <summary>True while the screen is up and the night waits.</summary>
     public bool IsOpen { get; private set; }
@@ -85,6 +91,7 @@ public class WaitingRoom : MonoBehaviour
         }
         Cursor.lockState = CursorLockMode.None;
         SetLight(weakLight);
+        WaitForAWhile();
     }
 
     private void OnEnable()
@@ -130,6 +137,14 @@ public class WaitingRoom : MonoBehaviour
             MeetTheOther();
             return;
         }
+        if (game.IsLooking)
+        {
+            WaitForAWhile();
+        }
+        else if (Time.unscaledTime >= looksAgainAt)
+        {
+            game.LookAgain();
+        }
         string words = game.IsLooking ? wordsWhenLooking : game.IsConnected ? wordsWhenAlone : wordsWhenFailed;
         // The dots count the waiting: none, one, two, three, and again.
         int dots = (int)(Time.unscaledTime / secondsPerDot) % (mostDots + 1);
@@ -144,6 +159,12 @@ public class WaitingRoom : MonoBehaviour
             isLeaving = true;
             secondsUntilFade = 0f;
         }
+    }
+
+    /// <summary>The time until he looks again is counted from the moment he is in a room.</summary>
+    private void WaitForAWhile()
+    {
+        looksAgainAt = Time.unscaledTime + Random.Range(shortestWait, longestWait);
     }
 
     private void MeetTheOther()

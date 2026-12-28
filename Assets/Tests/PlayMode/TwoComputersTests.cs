@@ -35,6 +35,7 @@ public class TwoComputersTests : DayTests
     private const float SecondWalksOutAt = 36f;
     private const float CatchLimitSeconds = 120f;
     private const float GoodbyeLimitSeconds = 200f;
+    private const float SecondsToSayGoodbye = 8f;
 
     private const int HopeLostByFirst = 10;
     private const int HopeGivenBySecond = 4;
@@ -78,6 +79,26 @@ public class TwoComputersTests : DayTests
     private IEnumerator WaitUntilSecond(float second)
     {
         yield return new WaitUntil(() => SecondsTogether >= second);
+    }
+
+    /// <summary>Two players who come in at the same moment may each open a room. The one who waits looks again, so they meet.</summary>
+    [UnityTest]
+    [Explicit]
+    [Timeout(WholeTestMilliseconds)]
+    public IEnumerator TwoWhoWaitMeetInTheWaitingRoom()
+    {
+        CoopChoice.IsOn = true;
+        LogAssert.ignoreFailingMessages = true;
+        yield return WakeUpIn(GameFiles.Hard);
+        CoopGame game = Object.FindAnyObjectByType<CoopGame>();
+        WaitingRoom room = Object.FindAnyObjectByType<WaitingRoom>();
+        float limit = Time.realtimeSinceStartup + RoomLimitSeconds;
+        yield return new WaitUntil(() => !room.IsOpen || Time.realtimeSinceStartup > limit);
+        Note($"the waiting is over: {!room.IsOpen}. players {game.PlayersNow}");
+        Assert.IsFalse(room.IsOpen, "The dark is gone, and the night started.");
+        Assert.AreEqual(TwoPlayers, game.PlayersNow);
+        // The other copy needs a moment to see the same.
+        yield return new WaitForSecondsRealtime(SecondsToSayGoodbye);
     }
 
     [UnityTest]

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Fusion;
 using UnityEngine;
 
@@ -45,7 +46,33 @@ public class CoopGame : MonoBehaviour
     {
         thoughts = FindAnyObjectByType<ThoughtLine>();
         Say(wordsWhenLooking);
+        await Join();
+    }
 
+    /// <summary>
+    /// This player is alone in his room: he leaves it and looks for a room again. When two players come at the very same moment
+    /// each of them opens a room of his own, and without this they would wait for each other forever.
+    /// </summary>
+    public async void LookAgain()
+    {
+        if (IsLooking || CoopChoice.IsOffline || PlayersNow >= playersInRoom)
+        {
+            return;
+        }
+        IsLooking = true;
+        if (runner != null)
+        {
+            await runner.Shutdown();
+        }
+        // The level may have been left meanwhile.
+        if (this != null)
+        {
+            await Join();
+        }
+    }
+
+    private async Task Join()
+    {
         // The runner is Fusion's object for one player in one room. It gets its own object, so it can be removed with the room.
         runner = new GameObject("Network Runner").AddComponent<NetworkRunner>();
         // With no room name Fusion puts the player in any room that still has a place, or opens a new one.
@@ -81,7 +108,8 @@ public class CoopGame : MonoBehaviour
         // 0 when the room is gone, also when the internet was lost in the middle: then he is told, and goes on alone.
         PlayersNow = IsConnected ? CountPlayers() : 0;
         GameTime.WorldGoesOn = PlayersNow >= playersInRoom;
-        if (PlayersNow != playersSeen)
+        // While he goes from one room to another nobody left him, so there is nothing to say.
+        if (!IsLooking && PlayersNow != playersSeen)
         {
             Say(PlayersNow >= playersInRoom ? wordsWhenTogether : playersSeen == 0 ? wordsWhenAlone : wordsWhenHeLeft);
             playersSeen = PlayersNow;
