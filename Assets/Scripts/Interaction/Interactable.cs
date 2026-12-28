@@ -9,6 +9,9 @@ using UnityEngine;
 /// </summary>
 public class Interactable : MonoBehaviour
 {
+    // The most that is done by following the other hostage, or while he is the one who finishes: the last bit is done by hand.
+    private const float AlmostDone = 0.98f;
+
     [Tooltip("The words shown next to the key, for example: take the bread")]
     [SerializeField] private string prompt = "use";
 
@@ -55,7 +58,10 @@ public class Interactable : MonoBehaviour
     public float Reach => ReachedLike != null ? ReachedLike.Reach : reach;
 
     /// <summary>The place his feet have to be close to, to use it.</summary>
-    public Vector3 StandPlace => ReachedLike != null ? ReachedLike.StandPlace : transform.position + standOffset;
+    public Vector3 StandPlace => ReachedLike != null ? ReachedLike.StandPlace : transform.position + standOffset + StandShift;
+
+    /// <summary>How far the place where he stands is moved now, in meters. The stones in the wall can be reached from their other side.</summary>
+    public Vector3 StandShift { get; set; }
 
     /// <summary>Another thing from whose place this one is reached now, or null when it has a place of its own.</summary>
     public Interactable ReachedLike { get; set; }
@@ -82,6 +88,12 @@ public class Interactable : MonoBehaviour
     /// <summary>The part of the holding that is done, from 0 to 1.</summary>
     public float Progress { get; private set; }
 
+    /// <summary>
+    /// When two play and both work on this thing together, one of them finishes it for both, so it is not done twice.
+    /// True here means that it is the other one.
+    /// </summary>
+    public bool IsFinishedByOther { get; set; }
+
     /// <summary>True in a frame in which the hero holds the key on this thing.</summary>
     public bool IsBeingHeld { get; private set; }
 
@@ -102,11 +114,18 @@ public class Interactable : MonoBehaviour
         }
         IsBeingHeld = true;
         // A thing with no holding time is done on the first frame.
-        Progress = holdSeconds > 0f ? Mathf.Clamp01(Progress + seconds / holdSeconds) : 1f;
+        float most = IsFinishedByOther ? AlmostDone : 1f;
+        Progress = holdSeconds > 0f ? Mathf.Min(most, Progress + seconds / holdSeconds) : 1f;
         if (Progress >= 1f)
         {
             Use();
         }
+    }
+
+    /// <summary>When two play: the other hostage already did this part of the work, from 0 to 1, and it is done here too.</summary>
+    public void FollowProgress(float part)
+    {
+        Progress = Mathf.Max(Progress, Mathf.Min(part, AlmostDone));
     }
 
     /// <summary>The hero let go of the key.</summary>

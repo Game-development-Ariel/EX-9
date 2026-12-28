@@ -9,13 +9,6 @@ using UnityEngine;
 /// </summary>
 public class HiddenWay : MonoBehaviour
 {
-    private enum State
-    {
-        Stones,
-        Open,
-        Sealed,
-    }
-
     [Tooltip("Moving the stones: the action key is held on it")]
     [SerializeField] private Interactable stonesToMove;
 
@@ -42,6 +35,10 @@ public class HiddenWay : MonoBehaviour
     [Tooltip("Seconds to move the stones a guard put back")]
     [SerializeField] private float secondsToReopen = 8f;
 
+    [Header("When two play")]
+    [Tooltip("How far the place behind the stones is from the place in front of them, in meters: two tiles")]
+    [SerializeField] private float behindTheStones = 3f;
+
     [Header("The words next to the keys")]
     [SerializeField] private string promptToCover = "hide it with the blanket";
     [SerializeField] private string promptToUncover = "push the blanket aside";
@@ -50,8 +47,6 @@ public class HiddenWay : MonoBehaviour
     [Header("The start of the day")]
     [Tooltip("True on the days after he opened it: the way is open, and the blanket hides it")]
     [SerializeField] private bool startsOpen;
-
-    private State state = State.Stones;
 
     /// <summary>Raised when the hero opened the way, the first time and after a guard closed it.</summary>
     public event Action Opened;
@@ -62,16 +57,31 @@ public class HiddenWay : MonoBehaviour
     /// <summary>Raised when a guard put the stones back. True when the way was open, and false for stones that were only moved a little.</summary>
     public event Action<bool> ClosedByGuard;
 
+    /// <summary>What closes the way now.</summary>
+    public WayState State { get; private set; } = WayState.Stones;
+
     public bool IsCovered { get; private set; }
 
     /// <summary>True when he can crawl in right now.</summary>
-    public bool IsOpen => state == State.Open && !IsCovered;
+    public bool IsOpen => State == WayState.Open && !IsCovered;
 
     /// <summary>True from the first time the way was open, also after a guard closed it.</summary>
-    public bool WasFound => state != State.Stones;
+    public bool WasFound => State != WayState.Stones;
 
     /// <summary>The part of the stones that he already moved, from 0 to 1. 0 again after a guard put them back.</summary>
-    public float MovedPart => state == State.Open ? 1f : stonesToMove.Progress;
+    public float MovedPart => State == WayState.Open ? 1f : Mathf.Max(stonesToMove.Progress, MovedByOther);
+
+    /// <summary>When two play: the part of the stones that the other hostage already moved, from 0 to 1. It is only seen here.</summary>
+    public float MovedByOther { get; set; }
+
+    /// <summary>
+    /// When two play, a guard can close the hole because of one of them while the other is in the tunnel.
+    /// True while the hero is behind the wall: then he clears the stones from that side.
+    /// </summary>
+    public bool HeroIsBehind
+    {
+        set => stonesToMove.StandShift = value ? -transform.forward * behindTheStones : Vector3.zero;
+    }
 
     /// <summary>True while he moves stones. It is heard, and whoever sees it understands.</summary>
     public bool IsBeingWorked => stonesToMove.IsBeingHeld;
@@ -86,12 +96,12 @@ public class HiddenWay : MonoBehaviour
     public bool IsBlanketMoved => blanketToMove.IsBeingHeld;
 
     /// <summary>True when a guard who looks at the wall sees that somebody touched it.</summary>
-    public bool LeavesSign => !IsCovered && (state == State.Open || HasLooseStones);
+    public bool LeavesSign => !IsCovered && (State == WayState.Open || HasLooseStones);
 
     /// <summary>The place a guard has to see to notice the hole: just in front of the wall.</summary>
     public Vector3 SignPlace => blanketToMove.transform.position;
 
-    private bool HasLooseStones => state == State.Stones && stonesToMove.Progress > 0f;
+    private bool HasLooseStones => State == WayState.Stones && stonesToMove.Progress > 0f;
 
     /// <summary>True when a place is behind the wall, on the shaft's side.</summary>
     public bool IsPastTheWay(Vector3 place)
@@ -105,7 +115,7 @@ public class HiddenWay : MonoBehaviour
         blanketToMove.Memory = WorkMemory.LostWhenReleased;
         if (startsOpen)
         {
-            state = State.Open;
+            State = WayState.Open;
             IsCovered = true;
             stonesToMove.enabled = false;
         }
@@ -141,16 +151,11 @@ public class HiddenWay : MonoBehaviour
     /// <summary>A guard found the hole: he closes it. What was only loosened is put back.</summary>
     public void CloseByGuard()
     {
-        bool wasOpen = state == State.Open;
+        bool wasOpen = State == WayState.Open;
         bool wasTouched = wasOpen || ShowsLooseStones;
         if (wasOpen)
         {
-            state = State.Sealed;
-            // The second time the work is lost when he walks away from it.
-            stonesToMove.Memory = WorkMemory.LostWhenHeLeaves;
-            stonesToMove.HoldSeconds = secondsToReopen;
-            stonesToMove.Prompt = promptToReopen;
-            stonesToMove.enabled = true;
+            Seal();
         }
         stonesToMove.Forget();
         IsCovered = false;
@@ -168,9 +173,42 @@ public class HiddenWay : MonoBehaviour
         Show();
     }
 
+    /// <summary>When two play: the other hostage, or a guard on his computer, changed the wall, and here it changes the same way.</summary>
+    public void Follow(WayState now, bool isCovered)
+    {
+        bool opens = now == WayState.Open && State != WayState.Open;
+        if (now == WayState.Sealed && State != WayState.Sealed)
+        {
+            Seal();
+            stonesToMove.Forget();
+        }
+        else if (opens)
+        {
+            State = WayState.Open;
+            stonesToMove.Forget();
+            stonesToMove.enabled = false;
+        }
+        IsCovered = isCovered;
+        Show();
+        if (opens)
+        {
+            Opened?.Invoke();
+        }
+    }
+
+    private void Seal()
+    {
+        State = WayState.Sealed;
+        // The second time the work is lost when he walks away from it.
+        stonesToMove.Memory = WorkMemory.LostWhenHeLeaves;
+        stonesToMove.HoldSeconds = secondsToReopen;
+        stonesToMove.Prompt = promptToReopen;
+        stonesToMove.enabled = true;
+    }
+
     private void Open()
     {
-        state = State.Open;
+        State = WayState.Open;
         IsCovered = false;
         Show();
         Opened?.Invoke();
@@ -182,19 +220,19 @@ public class HiddenWay : MonoBehaviour
         Show();
         if (IsCovered)
         {
-            Covered?.Invoke(state == State.Open);
+            Covered?.Invoke(State == WayState.Open);
         }
     }
 
     private void Show()
     {
-        stones.SetActive(state != State.Open);
+        stones.SetActive(State != WayState.Open);
         blanket.SetActive(IsCovered);
         // From loose stones he pushes the blanket away with the work itself, so its key only hides them.
-        blanketToMove.enabled = state == State.Open || ShowsLooseStones;
+        blanketToMove.enabled = State == WayState.Open || ShowsLooseStones;
         // He hides loose stones from wherever he moves them. The open way he hides from next to it.
         blanketToMove.ReachedLike = HasLooseStones ? stonesToMove : null;
         blanketToMove.Prompt = IsCovered ? promptToUncover : promptToCover;
-        blanketToMove.HoldSeconds = IsCovered ? secondsToUncover : state == State.Open ? secondsToCover : secondsToHideStones;
+        blanketToMove.HoldSeconds = IsCovered ? secondsToUncover : State == WayState.Open ? secondsToCover : secondsToHideStones;
     }
 }

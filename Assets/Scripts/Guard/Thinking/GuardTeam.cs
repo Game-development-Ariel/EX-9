@@ -64,6 +64,9 @@ public class GuardTeam : MonoBehaviour
     [SerializeField] private string reasonHole = "{0} came in and saw an opening in the wall.";
     [SerializeField] private string causeEmptyCell = "The cell was empty. ";
 
+    [Tooltip("When two play: added to the reason of the second hostage, and shown to the hero, when the guard also saw the open hole")]
+    [SerializeField] private string holeWasClosed = "They found the shaft and closed it with stones.";
+
     // What made the guards run after him, written before the reason of the catch. Empty when it was only a look.
     private string cause = "";
     // Who saw him outside first.
@@ -453,7 +456,15 @@ public class GuardTeam : MonoBehaviour
             chasesOther = null;
             searchesForOther = null;
             guard.BackToRoutine();
-            Other.TellHeWasCaught(string.Format(reason, guard.Character.name));
+            string words = string.Format(reason, guard.Character.name);
+            if (way.LeavesSign)
+            {
+                // He brings him back to the cell, and there he sees the hole that one of the two left open.
+                way.CloseByGuard();
+                words += " " + holeWasClosed;
+                thoughts.Show(holeWasClosed, shortThoughtSeconds);
+            }
+            Other.TellHeWasCaught(words);
             return;
         }
         lastCatch.Remember(string.Format(reason, guard.Character.name));
