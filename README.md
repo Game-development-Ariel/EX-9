@@ -10,7 +10,7 @@
 
 מטלה 7 המשיכה את [מטלה 6](https://github.com/Game-development-Ariel/ex6), שבה נבנו תהליך הפתיחה, שלב הלימוד והמפות של שלוש הרמות. במטלה 7 נבנה המשחק עצמו בתוך הרמות (משימות, תקווה, חפירה, הפצצות, בדיקת התא והסוף), ותוקנו התקלות שהתגלו.
 
-* **לשחק בדפדפן:** הקישור ל-itch.io יתווסף כאן אחרי ההעלאה. המשחק ליחיד ממטלה 8: https://game-dev-ariel.itch.io/ex8-light-in-the-tunnel
+* **לשחק בדפדפן, לבד או עם חבר (מטלה 9):** https://game-dev-ariel.itch.io/ex9-light-in-the-tunnel . המשחק ליחיד ממטלה 8: https://game-dev-ariel.itch.io/ex8-light-in-the-tunnel
 * מסמך העיצוב של המשחק: [dramatic-elements.md](https://github.com/Game-development-Ariel/ex5/blob/main/dramatic-elements.md)
 * הרכיבים הרשמיים (מטלה 4), עם חוויית השחקן והגבולות: [docs/formal-elements.md](docs/formal-elements.md)
 * שאלות ה-playtest, המדידות של הבוטים והתשובות (חלקים ב ו-ג): [docs/playtest-questions.md](docs/playtest-questions.md)
@@ -553,6 +553,10 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
    * **Back to the menu** או Esc חוזרים לתפריט הראשי.
 3. המקשים הם כמו במשחק ליחיד, ועוד אחד: **K** היא דפיקה על הקיר, כדי להזהיר את השני.
 
+| מחכים בחדר ההמתנה | השני מצטרף | משחקים ביחד |
+|---|---|---|
+| ![חדר ההמתנה: אור אחד דולק והשני עוד חלש](docs/images/coop-waiting.png) | ![השני הגיע: שני האורות דולקים](docs/images/coop-joined.png) | ![החטוף השני פתח את הדלת ועומד במסדרון](docs/images/coop-together.png) |
+
 בלי אינטרנט, או אם אין חדר, הרמה ממשיכה לשחקן אחד. גם אם החיבור נופל באמצע ממשיכים לבד, והשומרים חוזרים לחשוב במחשב הזה.
 
 ### מה שונה כששניים משחקים
@@ -620,7 +624,7 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
 
 * [CoopRulesTests](Assets/Tests/EditMode/CoopRulesTests.cs): 11 בדיקות יחידה של הכללים.
 * [CoopGuardsTests](Assets/Tests/PlayMode/CoopGuardsTests.cs): בסצנה האמיתית של הלילה, עם חטוף שני מדומה ([FakeSecondHostage](Assets/Tests/PlayMode/FakeSecondHostage.cs)) ובלי רשת: שומר שראה את החטוף השני תופס אותו ולא את הגיבור, בדיקת תא שמוצאת רק אחד שולחת את השומר אחרי השני, ומצלמה במחשב המציג מדווחת למחשב החושב. שומר יכול לאבד את החטוף השני ואז מחפש בתא, ומי שחיפש אותו מפסיק כששומר אחר תפס אותו.
-* [GuardsNoticeBothTests](Assets/Tests/PlayMode/GuardsNoticeBothTests.cs): השומרים שמים לב לשני כמו לראשון: מי שעדיין מזיז אבנים או חופר כשהשומר מגיע נתפס, מי שהפסיק בזמן ניצל, ובמחשב המציג השומר רק מדווח ולא זז.
+* [GuardsNoticeBothTests](Assets/Tests/PlayMode/GuardsNoticeBothTests.cs): השומרים שמים לב לשני כמו לראשון: מי שעדיין מזיז אבנים או חופר כשהשומר מגיע נתפס, מי שהפסיק בזמן ניצל, ובמחשב המציג השומר רק מדווח ולא זז. גם שומר שישן ברגע שהשניים נפגשו שם לב אחרי שהתעורר.
 * [SharedActionsTests](Assets/Tests/PlayMode/SharedActionsTests.cs): הדלת, הפתח והאדמה עוקבים אחרי השני, מטר שחופרים ביחד נספר פעם אחת, מי שבמנהרה כשהפתח נסגר יכול לצאת, שומר שתפס את השני סוגר את הפתח, והגוף של מי שחופר נכנס מתחת לתקרה של המנהרה.
 * [JointedLimbTests](Assets/Tests/EditMode/JointedLimbTests.cs): 4 בדיקות יחידה של הזרוע והמרפק.
 * [CoopStartTests](Assets/Tests/PlayMode/CoopStartTests.cs): חדר שרק המחשב הזה מכיר (`GameMode.Single`): החטוף נוצר ועוקב אחרי הגיבור, מי שחופר לבד איטי יותר, האדמה עוקבת אחרי המטרים של השני, ובוט משחק את הלילה לשניים עד הסוף כשהוא לבד בחדר. גם: החדר נסגר באמצע והמשחק ממשיך לשחקן אחד, ו"שמע ישראל" נאמר רק במחשב אחד.

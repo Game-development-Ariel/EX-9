@@ -17,6 +17,8 @@ public class GuardsNoticeBothTests : DayTests
     // So little work in a frame that the stones don't finish in the middle of a test, in seconds.
     private const float TouchSeconds = 0.0001f;
     private const float AnyWorry = 0.01f;
+    // Every guard lies down sooner or later. This is enough time for one of them, in seconds.
+    private const float SleepLimitSeconds = 600f;
 
     private FakeSecondHostage other;
     private WallWatch wall;
@@ -33,9 +35,20 @@ public class GuardsNoticeBothTests : DayTests
         guard = Team.Guards[0];
         other = new FakeSecondHostage { Place = Team.HeroPlace, IsInCell = true, GuardsThinkElsewhere = !guardsThinkHere };
         Team.Other = other;
+        if (!guardsThinkHere)
+        {
+            OnlyShowTheGuards();
+        }
+    }
+
+    /// <summary>The guards think on the other computer from now on, and there they are awake and on their feet.</summary>
+    private void OnlyShowTheGuards()
+    {
+        other.GuardsThinkElsewhere = true;
         foreach (GuardBrain one in Team.Guards)
         {
-            one.enabled = guardsThinkHere;
+            one.enabled = false;
+            one.ShowFromFar(false, false, false);
         }
     }
 
@@ -178,5 +191,28 @@ public class GuardsNoticeBothTests : DayTests
 
         CollectionAssert.DoesNotContain(other.Clues, GuardClue.SeesWorkAtTheWall);
         CollectionAssert.DoesNotContain(other.Clues, GuardClue.StonesInTheWall);
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator AGuardWhoSleptWhenTheTwoMetStillNoticesLater()
+    {
+        yield return WakeUpWithSecondHostage(true);
+        float limit = Time.time + SleepLimitSeconds;
+        GuardBrain sleeper = null;
+        while (sleeper == null && Time.time < limit)
+        {
+            sleeper = System.Linq.Enumerable.FirstOrDefault(Team.Guards, one => one.IsAsleep);
+            yield return null;
+        }
+        Assert.IsNotNull(sleeper, "Somebody fell asleep.");
+
+        OnlyShowTheGuards();
+        Assert.IsFalse(sleeper.IsAsleep, "On the computer where he thinks he is awake, and only that counts.");
+        Assert.IsFalse(sleeper.IsResting);
+        sleeper.transform.position = Team.HeroPlace;
+        yield return MoveStones();
+
+        CollectionAssert.Contains(other.Clues, GuardClue.SeesWorkAtTheWall);
     }
 }
